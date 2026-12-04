@@ -1,0 +1,1 @@
+Transcribe simultaneous and sequential musical notes. Return a JSON array with one object per note containing pitch (integer MIDI) and onset (seconds from clip start). Return [] if there are no notes.

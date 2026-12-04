@@ -1,0 +1,2 @@
+Draw the exact $language utterance below in a natural conversational voice. Use the phoneme timing, harmonic structure, formants and transients appropriate to that language.
+Text: $text

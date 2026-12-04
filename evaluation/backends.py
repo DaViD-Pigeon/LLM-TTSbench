@@ -1,0 +1,242 @@
+"""Lazy, waveform-only scorers. Model weights and calibration files are scoring-side configuration."""
+
+import hashlib
+import json
+from functools import cached_property
+from pathlib import Path
+
+import numpy as np
+
+from evaluation.acoustics import RATE, InstrumentTranscriber, envelope, pitch_track
+from evaluation.metrics import language, scale, unit
+from llm_ttsbench.audio import read_at_rate
+
+
+class ScorerUnavailable(RuntimeError):
+    """A scoring dependency is missing; the archived model answer can be scored later."""
+
+
+class AudioScorers:
+    def __init__(self, config=None, *, base="."):
+        self.config = config or {}
+        self.base = Path(base)
+
+    def path(self, name):
+        if name not in self.config:
+            raise ScorerUnavailable(f"Scorer configuration requires {name}")
+        path = self.base / self.config[name]
+        if not path.exists():
+            raise ScorerUnavailable(f"Missing {name}: {path}")
+        return path
+
+    @cached_property
+    def whisper(self):
+        from transformers import WhisperForConditionalGeneration, WhisperProcessor
+
+        root = self.path("whisper")
+        return (
+            WhisperProcessor.from_pretrained(root, local_files_only=True),
+            WhisperForConditionalGeneration.from_pretrained(root, local_files_only=True).eval(),
+        )
+
+    def transcript(self, path, lang):
+        import torch
+
+        processor, model = self.whisper
+        fields = processor(
+            read_at_rate(path, RATE),
+            sampling_rate=RATE,
+            return_attention_mask=True,
+            return_tensors="pt",
+        )
+        with torch.inference_mode():
+            ids = model.generate(
+                **fields, language=language(lang), task="transcribe", max_new_tokens=256
+            )
+        return processor.batch_decode(ids, skip_special_tokens=True)[0].strip()
+
+    @cached_property
+    def squim(self):
+        import torchaudio
+
+        return torchaudio.pipelines.SQUIM_OBJECTIVE.get_model().eval()
+
+    def quality(self, path):
+        import torch
+        from torchmetrics.functional.audio.dnsmos import (
+            deep_noise_suppression_mean_opinion_score,
+        )
+
+        wave = torch.as_tensor(read_at_rate(path, RATE), dtype=torch.float32)
+        with torch.inference_mode():
+            scores = deep_noise_suppression_mean_opinion_score(
+                wave, RATE, personalized=False, num_threads=2
+            )
+            _, predicted_pesq, _ = self.squim(wave[None, :])
+        return {
+            "dnsmos_ovrl": float(scores.reshape(-1, 4)[0, 3]),
+            "squim_pesq": float(predicted_pesq.item()),
+        }
+
+    @cached_property
+    def calibration(self):
+        return json.loads(self.path("calibration").read_text(encoding="utf-8"))["anchors"]
+
+    def normalized_quality(self, raw, lang):
+        anchors = self.calibration[language(lang)]
+        return {k: scale(v, anchors[k]["low"], anchors[k]["high"]) for k, v in raw.items()}
+
+    @cached_property
+    def sound_clap(self):
+        from llm_ttsbench.evaluate import Clap
+
+        return Clap(self.path("clap"))
+
+    @cached_property
+    def music_clap(self):
+        from llm_ttsbench.evaluate import Clap
+
+        return Clap(self.path("music_clap")) if "music_clap" in self.config else self.sound_clap
+
+    def clap(self, path, description, *, music=False):
+        # The archived helper scores a 10 s window. Use the whole clip including its last window.
+        import torch
+
+        scorer = self.music_clap if music else self.sound_clap
+        sr = 48000
+        wave = read_at_rate(path, sr)
+        scores, weights = [], []
+        size = 10 * sr
+        for start in range(0, len(wave), size):
+            chunk = wave[start : start + size]
+            inputs = scorer.processor(
+                text=[description],
+                audio=[np.pad(chunk, (0, size - len(chunk)))],
+                sampling_rate=sr,
+                padding=True,
+                return_tensors="pt",
+            )
+            with torch.inference_mode():
+                features = scorer.model(**inputs)
+                cosine = torch.nn.functional.cosine_similarity(
+                    features.audio_embeds, features.text_embeds
+                ).item()
+            scores.append(cosine)
+            weights.append(len(chunk))
+        return float(np.average(scores, weights=weights))
+
+    @cached_property
+    def aesthetic_predictor(self):
+        from audiobox_aesthetics.infer import initialize_predictor
+
+        checkpoint = (
+            str(self.path("aesthetics_checkpoint"))
+            if "aesthetics_checkpoint" in self.config
+            else None
+        )
+        return initialize_predictor(ckpt=checkpoint)
+
+    def aesthetic(self, path):
+        import torch
+
+        wave = torch.as_tensor(read_at_rate(path, RATE), dtype=torch.float32)[None, :]
+        row = self.aesthetic_predictor.forward([{"path": wave, "sample_rate": RATE}])[0]
+        ce, pq = float(row["CE"]), float(row["PQ"])
+        return {"ce": ce, "pq": pq, "aesthetic": (scale(ce, 1, 10) + scale(pq, 1, 10)) / 2}
+
+    @cached_property
+    def instrument_dictionary(self):
+        return InstrumentTranscriber(self.path("instrument_library"))
+
+    def instruments(self, path):
+        if "instrument_predictions" not in self.config:
+            return self.instrument_dictionary(path)
+        digest = hashlib.sha256(Path(path).read_bytes()).hexdigest()
+        record = json.loads((self.path("instrument_predictions") / f"{digest}.json").read_text())
+        if (
+            record["audio_sha256"] != digest
+            or record["backend"] != self.config["instrument_backend"]
+        ):
+            raise ValueError("External note transcription has a mismatched WAV or backend")
+        return record["notes"]
+
+    def complex_instruction(self, path, instruction):
+        digest = hashlib.sha256(Path(path).read_bytes()).hexdigest()
+        prompt_hash = hashlib.sha256(instruction.encode()).hexdigest()
+        key = f"{digest}-{prompt_hash}.json"
+        record = json.loads((self.path("instruction_judgments") / key).read_text())
+        if (
+            record["audio_sha256"] != digest
+            or record["instruction_sha256"] != prompt_hash
+            or record["backend"] != self.config["instruction_backend"]
+        ):
+            raise ValueError("Mismatched InstructTTSEval judgment")
+        value = record["adherence"]
+        if value not in {0, 1}:
+            raise ValueError("The archived judge decision must be binary")
+        return float(value)
+
+    @cached_property
+    def voice_classifier(self):
+        from transformers import pipeline
+
+        return pipeline(
+            "audio-classification", model=str(self.path("voice_presentation_model")), device=-1
+        )
+
+    def control_value(self, path, spec):
+        attr = spec["attribute"]
+        wave = read_at_rate(path, RATE)
+        if attr == "gender":
+            results = self.voice_classifier({"array": wave, "sampling_rate": RATE}, top_k=None)
+            mapping = self.config.get("voice_label_map", {})
+            votes = {
+                mapping.get(r["label"], r["label"]).casefold(): float(r["score"]) for r in results
+            }
+            target = spec["target"].casefold()
+            if target not in votes:
+                raise ValueError(f"Set voice_label_map for target {target}")
+            return votes[target]
+        if attr == "pitch":
+            values = pitch_track(wave)
+            return float(np.median(values[values > 0])) if np.any(values > 0) else None
+        if attr == "loudness":
+            import pyloudnorm
+
+            value = pyloudnorm.Meter(RATE).integrated_loudness(wave)
+            return float(value) if np.isfinite(value) else None
+        try:
+            rms, active = envelope(wave)
+        except ValueError:
+            return None
+        if attr == "rate":
+            return float(spec["syllables"]) / active
+        if attr == "reverb":
+            last = np.flatnonzero(rms >= 0.5 * rms.max())[-1]
+            tail = np.pad(rms, (0, 16))[last + 4 : last + 16]
+            return float(20 * np.log10(max(1e-8, np.sqrt(np.mean(tail**2)) / rms.max())))
+        raise ValueError(f"Unknown control attribute {attr}")
+
+    def instruction(self, path, spec, paired_path=None):
+        value = self.control_value(path, spec)
+        if value is None:
+            return 0.0
+        if spec["attribute"] == "gender":
+            return unit(value)
+        if "range" in spec:
+            low, high = spec["range"]
+            if low is not None and high is not None and low > high:
+                raise ValueError("Invalid control target range")
+            return float((low is None or value >= low) and (high is None or value <= high))
+        if paired_path is None or spec.get("direction") not in {"higher", "lower"}:
+            raise ValueError("Supply an absolute range or a higher/lower paired control")
+        other = self.control_value(paired_path, spec)
+        if other is None:
+            return 0.0
+        high, low = (value, other) if spec["direction"] == "higher" else (other, value)
+        attr = spec["attribute"]
+        if attr == "pitch":
+            return float(high >= low * 2 ** (2 / 12))
+        if attr == "rate":
+            return float(high >= low * 1.2)
+        return float(high - low >= (3 if attr == "loudness" else 4))

@@ -1,0 +1,1 @@
+Transcribe the $language utterance in spoken order. Return only the transcript in its original writing system.

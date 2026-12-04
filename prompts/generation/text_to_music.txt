@@ -1,0 +1,2 @@
+Compose an instrumental passage matching the description. Draw the instruments, rhythm, dynamics and musical phrasing together on the same spectrum.
+Music description: $description

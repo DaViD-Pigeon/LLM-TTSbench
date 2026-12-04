@@ -1,0 +1,2 @@
+Draw the non-speech sound described below. Represent the named sources, attack, decay, number and order of events.
+Sound description: $description

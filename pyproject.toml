@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spectrogram-program-bench"
+version = "0.1.0"
+description = "Twelve audio generation and understanding tasks through spectrogram programs"
+requires-python = ">=3.11"
+dependencies = [
+  "numpy>=1.26,<3", "scipy>=1.11,<2", "Pillow>=10,<14", "soundfile>=0.12,<1",
+  "requests>=2.31,<3", "torch>=2.6,<3", "transformers>=4.48,<6", "safetensors>=0.4,<1",
+]
+
+[project.optional-dependencies]
+evaluation = ["torchaudio>=2.6,<3", "torchmetrics>=1.6,<2", "onnxruntime>=1.20,<2", "librosa>=0.10,<2", "pyloudnorm>=0.1,<1", "audiobox-aesthetics>=0.0.1,<1"]
+
+[project.scripts]
+spectro-run = "model_clients.__main__:main"
+spectro-score = "evaluation.__main__:main"
+spectro-input = "utils.__main__:main"
+spectro-calibrate = "evaluation.calibrate:main"
+
+[tool.setuptools.packages.find]
+include = ["llm_ttsbench", "prompts", "model_clients", "evaluation", "evaluation.*", "utils"]
+
+[tool.setuptools.package-data]
+prompts = ["generation/*.txt", "understanding/*.txt"]
+llm_ttsbench = ["cases.json"]

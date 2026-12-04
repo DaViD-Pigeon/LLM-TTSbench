@@ -1,0 +1,2 @@
+Answer the question using only the acoustic scene in the spectrum. Give a yes/no answer to a yes/no question, otherwise a single word. Return only the answer.
+Question: $question

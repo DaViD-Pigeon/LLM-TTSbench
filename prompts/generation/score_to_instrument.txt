@@ -1,0 +1,2 @@
+Perform every note of the score in a single mixed spectrogram. Use the specified instrument for each note, including simultaneous parts. Pitch is MIDI and onset and offset are seconds from the start of the clip.
+Score: $notes

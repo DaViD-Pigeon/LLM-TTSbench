@@ -1,0 +1,2 @@
+Identify the main sound. Return exactly one label from the vocabulary, or UNKNOWN.
+Vocabulary: $labels

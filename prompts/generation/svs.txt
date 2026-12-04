@@ -1,0 +1,3 @@
+Sing the exact $language lyrics unaccompanied, following the score's pitches, timing and lyric alignment. Pitch is MIDI and onset and offset are seconds from the start of the clip. Draw a singing voice.
+Lyrics: $lyrics
+Score: $notes

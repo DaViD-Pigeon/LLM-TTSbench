@@ -1,0 +1,2 @@
+Locate every occurrence of the listed types of sound, including repetitions and overlaps. Return a JSON array of objects with label, onset (seconds) and offset (seconds), measured from the clip start. Return [] if no event is audible.
+Vocabulary: $labels

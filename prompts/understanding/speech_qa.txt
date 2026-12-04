@@ -1,0 +1,4 @@
+Use the speech content in the spectrum to answer this question.
+Question: $question
+Options: $options
+Return exactly one option letter or UNKNOWN.
