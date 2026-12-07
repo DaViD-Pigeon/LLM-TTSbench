@@ -1,2 +1,13 @@
-Draw the exact $language utterance below in a natural conversational voice. Use the phoneme timing, harmonic structure, formants and transients appropriate to that language.
+Draw one speaker saying the supplied text exactly once, in order, in the specified language. Aim for conversational speech that a listener can transcribe on first hearing.
+
+Clarity
+Give each vowel distinct formants and let them move through diphthongs and transitions. Time consonant closures and releases so similar syllables are distinguishable. Give the final syllable time to finish.
+
+Naturalness
+Group words by meaning and keep each phrase connected. Vary syllable duration, pitch and energy with emphasis and punctuation. In Mandarin, preserve tones and their changes in connected speech. In English, give stressed syllables prominence and reduce unstressed vowels where appropriate.
+
+Sound quality
+Keep the speaker's timbre consistent. In voiced sounds, let harmonic spacing follow pitch and shape harmonic strength around the moving formants. Ease into and out of voicing, leave headroom on louder syllables, and bring true pauses to the specified dB floor. Avoid persistent hiss, metallic buzz and isolated clicks.
+
+Language: $language
 Text: $text
