@@ -1,5 +1,9 @@
 Draw one speaker saying the supplied text exactly once, in order, in the specified language. Aim for conversational speech that a listener can transcribe on first hearing.
-Use ASCII punctuation for Python syntax. Nested helpers may use nonlocal for local state, and np.gradient is available for numerical differences.
+
+Python output
+Return only Python source with one top-level def draw(): that takes no arguments. Omit Markdown fences and explanations. Use ASCII punctuation in Python syntax. Use ordinary functions, loops, lists, and dictionaries. Do not use with, class, or global. Nested helpers may use nonlocal to update local state.
+After choosing the frame count T, start the dB grid with grid = np.full((513, T), -80.0). For a zero-filled work array with the same shape and dtype as an existing array, use work = np.zeros_like(existing). Initialize dictionaries with settings = dict() and assign each key separately, for example settings["level"] = level.
+$python_api
 
 Clarity
 Give each vowel distinct formants and let them move through diphthongs and transitions. Time consonant closures and releases so similar syllables are distinguishable. Give the final syllable time to finish.

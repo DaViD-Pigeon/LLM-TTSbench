@@ -27,6 +27,8 @@ min clip squeeze repeat argmax argmin append extend insert get keys items values
 """.split())
 EXTENDED_NUMPY_NAMES = {"apply_along_axis", "r_"}
 EXTENDED_ARRAY_MEMBERS = {"startswith"}
+NUMPY_ALIASES = {"hann": np.hanning}
+BENCHMARK_RANDOM_ATTRIBUTES = {"random", "default_rng"}
 BUILTINS = (
     "abs", "all", "any", "bool", "callable", "dict", "enumerate", "float", "int", "isinstance", "len", "list",
     "max", "min", "pow", "range", "reversed", "round", "set", "slice", "sorted",
@@ -57,7 +59,7 @@ def audit(source, extended_numeric=False):
             raise ValueError(f"Private name {node.id} at line {node.lineno}")
         if isinstance(node, ast.Attribute):
             is_numpy = isinstance(node.value, ast.Name) and node.value.id == "np"
-            allowed = numpy_names | {"hann", "random"} if is_numpy else members
+            allowed = numpy_names | NUMPY_ALIASES.keys() | {"random"} if is_numpy else members
             if node.attr not in allowed or not isinstance(node.ctx, ast.Load):
                 raise ValueError(f"Forbidden attribute {node.attr} at line {node.lineno}")
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "default_rng":
@@ -79,7 +81,7 @@ def draw(path, bins=1025, max_frames=600, extended_numeric=False, *, min_frames=
     safe_builtins["__import__"] = numeric_import
     namespace = {
         "__builtins__": safe_builtins,
-        "np": SimpleNamespace(**{name: getattr(np, name) for name in numpy_names}, hann=np.hanning,
+        "np": SimpleNamespace(**{name: getattr(np, name) for name in numpy_names}, **NUMPY_ALIASES,
                               random=SimpleNamespace(default_rng=np.random.default_rng)),
     }
     exec(audit(path.read_text(), extended_numeric), namespace)

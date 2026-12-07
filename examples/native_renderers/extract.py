@@ -214,6 +214,17 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def csound_speech_prompt(fields):
+    from prompts.tts import python_api
+
+    path = Path(__file__).resolve().parent / "prompts/csound/prompt.txt"
+    body, cue, utterance = path.read_text(encoding="utf-8").partition("\nUtterance: ")
+    if not cue:
+        raise ValueError("The Csound speech template must include an Utterance line")
+    api = python_api(NUMERIC, METHODS, math_names=MATH)
+    return f"{body.rstrip()}\n{api}\n{cue}{utterance}".format_map(fields)
+
+
 def parse_source(raw):
     raw = raw.strip()
     # This extractor also runs standalone under Python's isolated mode.

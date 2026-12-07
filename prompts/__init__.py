@@ -8,6 +8,8 @@ from string import Template
 from llm_ttsbench.chat import generation_grid_prompt
 from llm_ttsbench.config import SPECTROBENCH, SPECTRUM_GRIDS
 
+from .tts import spectrogram_python_api
+
 ROOT = Path(__file__).parent
 ESC10 = (
     "chainsaw",
@@ -108,7 +110,9 @@ def task_prompt(task, fields):
         elif not isinstance(value, str) or not value.strip():
             raise ValueError(f"Empty or invalid {key} for {task}")
         values[key] = value
-    if task == "svs":
+    if task == "tts":
+        values["python_api"] = spectrogram_python_api()
+    elif task == "svs":
         from utils.voice_parts import VOICE_GENDERS, target_voice_gender
         gender = target_voice_gender(fields)
         values["voice_condition"] = ""
