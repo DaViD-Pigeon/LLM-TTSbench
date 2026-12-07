@@ -13,27 +13,27 @@ NUMPY_NAMES = set("""
 array asarray zeros ones full zeros_like ones_like full_like arange linspace
 exp exp2 log log1p log10 sqrt sin cos tanh abs power floor ceil round clip
 minimum maximum where interp sum mean max min stack concatenate outer
-transpose reshape broadcast_to repeat tile sign argmax argmin diff convolve
+transpose reshape broadcast_to repeat tile sign argmax argmin diff gradient convolve
 hanning float32 float64 int32 int64 pi newaxis array_split empty
 isfinite isinf isnan nan_to_num pad mod fmod remainder nonzero flatnonzero
 searchsorted signbit log2 hypot ceil floor linspace triu tril meshgrid quantile
 logical_and logical_or logical_not logical_xor minimum maximum prod cumsum
 indices eye zeros_like ones_like full_like repeat roll flip flipud fliplr
-int16 uint8 bool_ dot sinc rint add
+int8 int16 uint8 bool_ dot sinc rint add bincount
 """.split())
 ARRAY_MEMBERS = set("""
 shape ndim size T astype reshape ravel flatten copy transpose sum mean max
 min clip squeeze repeat argmax argmin append extend insert get keys items values fill dot random default_rng at
 """.split())
-EXTENDED_NUMPY_NAMES = {"apply_along_axis", "bincount", "r_"}
+EXTENDED_NUMPY_NAMES = {"apply_along_axis", "r_"}
 EXTENDED_ARRAY_MEMBERS = {"startswith"}
 BUILTINS = (
-    "abs", "all", "any", "bool", "callable", "dict", "enumerate", "float", "int", "len", "list",
+    "abs", "all", "any", "bool", "callable", "dict", "enumerate", "float", "int", "isinstance", "len", "list",
     "max", "min", "pow", "range", "reversed", "round", "set", "slice", "sorted",
     "str", "sum", "tuple", "zip",
 )
 FORBIDDEN = (
-    ast.Import, ast.ImportFrom, ast.Global, ast.Nonlocal, ast.ClassDef, ast.AsyncFunctionDef,
+    ast.Import, ast.ImportFrom, ast.Global, ast.ClassDef, ast.AsyncFunctionDef,
     ast.Await, ast.With, ast.AsyncWith, ast.Try, ast.TryStar, ast.Delete,
 )
 

@@ -8,6 +8,8 @@ from functools import lru_cache
 
 from llm_ttsbench.chat import model_text
 
+from .tts import PROTOCOL_V2
+
 LANGUAGES = ("en", "zh")
 
 
@@ -130,7 +132,11 @@ def component_means(task, rows):
     }
     summary = {}
     keys = columns.get(task, ())
-    if task == "tts" and any("overall_score" in row for row in rows):
+    if task == "tts" and any(row.get("protocol") == PROTOCOL_V2 for row in rows):
+        keys = ("C", "accuracy_score")
+        for metric in ("dnsmos_bak", "nisqa_mos", "utmosv2"):
+            keys += (metric, f"gt_{metric}", f"{metric}_score")
+    elif task == "tts" and any("overall_score" in row for row in rows):
         keys += ("gt_dnsmos_ovrl", "gt_squim_pesq", "accuracy_score", "dnsmos_score", "squim_pesq_score")
     for key in keys:
         values = []

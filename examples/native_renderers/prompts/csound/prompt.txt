@@ -1,0 +1,9 @@
+Return only Python source defining draw() for the supplied utterance. Compose a native Csound p-field score for a continuous three-formant FOF voice. Set added frication to zero for the whole utterance, including sibilants, aspiration, breath hiss and noisy consonant releases. Articulate consonants with changes in formant position, voicing level, brief closures and timed transitions into vowels. Preserve syllable timing and stress, including the time occupied by unvoiced consonants.
+Return (master_db, room_wet, room_rt60, duration_sec, events). master_db ranges from -36 to 0 and defaults to -3. room_wet ranges from 0 to 0.75 and room_rt60 from 0.2 to 1.8 seconds. Duration ranges from 0.5 to 8 seconds.
+Use this event format throughout the timeline:
+[10, time, 0.001, f0Hz, voicingAmp, F1Hz, BW1Hz, F2Hz, BW2Hz, F3Hz, BW3Hz, brighten]
+F0 ranges from 55 to 500 Hz, voicingAmp and brighten from 0 to 1, and formant bandwidths from 40 to 800 Hz. Keep F1 < F2 < F3. Pitch and formants glide to their new targets in about 8 ms, levels in about 3 ms. Each target holds until updated. Use several targets for diphthongs and set voicingAmp to zero for silence and at the end. Supply every field. All event times are in seconds within duration.
+Use Python arithmetic, lists, dicts, loops and helpers. The renderer receives only numeric p-fields. Imports, external libraries, phonemizers, audio files and synthesis calls are unavailable.
+Use ASCII punctuation for Python syntax. Nested helpers may use nonlocal to update local timing or other local state.
+Utterance: {text}
+Voice direction: {instruction}

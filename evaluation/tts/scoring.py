@@ -8,16 +8,32 @@ from pathlib import Path
 
 from evaluation.backends import ScorerUnavailable
 from evaluation.metrics import LANGUAGES, language, macro
+from evaluation.tts import PROTOCOL_V1, PROTOCOL_V2
 from evaluation.tts.asr import SeedTTSASR, text_error_rate
-from evaluation.tts.overall_score import overall_score
+from evaluation.tts.overall_score import QUALITY_WEIGHTS, overall_quality_score, overall_score
+from evaluation.tts.quality import make_quality_scorer
 
-PROTOCOL = "tts-gt-50-30-20-v1"
+PROTOCOL = PROTOCOL_V1
 
 
 class TTSScorer:
     def __init__(self, audio):
         self.audio = audio
         self.asr = SeedTTSASR(audio)
+        self.protocol = audio.config.get("tts_protocol", PROTOCOL_V1)
+        if self.protocol not in (PROTOCOL_V1, PROTOCOL_V2):
+            raise ValueError(f"Unknown basic TTS protocol: {self.protocol}")
+
+    @cached_property
+    def measure(self):
+        if self.protocol == PROTOCOL_V1:
+            return self.audio.quality
+        return make_quality_scorer(
+            self.audio.path("tts_dnsmos_dir"),
+            self.audio.path("tts_nisqa_dir"),
+            self.audio.path("tts_utmos_checkpoint"),
+            device=self.audio.config.get("tts_quality_device", "cpu"),
+        )
 
     @cached_property
     def baseline(self):
@@ -49,10 +65,17 @@ class TTSScorer:
                 raise ScorerUnavailable(f"Missing archived GT scores for {ident}")
             if record["gt_sha256"] != digest:
                 raise ValueError(f"Archived GT scores do not match reference audio: {ident}")
+            if self.protocol == PROTOCOL_V2 and (
+                record.get("projected_sha256") or not QUALITY_WEIGHTS.keys() <= record["raw"].keys()
+            ):
+                raise ValueError(f"V2 requires three scores measured on original GT audio: {ident}")
             return record["raw"], {
                 "gt_sha256": digest, "gt_projected_sha256": record.get("projected_sha256"),
                 "gt_baseline_run": record.get("run"),
             }
+
+        if self.protocol == PROTOCOL_V2:
+            return self.measure(source), {"gt_sha256": digest}
 
         import soundfile as sf
 
@@ -73,24 +96,30 @@ class TTSScorer:
         fields = case["input"]
         lang = language(fields["language"])
         if wav is None:
-            return {"language": lang, "score": 0.0, "overall_score": 0.0}
+            return {"protocol": self.protocol, "language": lang, "score": 0.0, "overall_score": 0.0}
 
         gt, provenance = self.gt_quality(case, base)
         transcript = self.asr.transcript(wav, lang)
         counts = text_error_rate(fields["text"], transcript, lang)
         error = counts["cer" if lang == "zh" else "wer"]
-        raw = self.audio.quality(wav)
-        points = overall_score(
-            error_rate=error,
-            dnsmos=raw["dnsmos_ovrl"], gt_dnsmos=gt["dnsmos_ovrl"],
-            squim_pesq=raw["squim_pesq"], gt_squim_pesq=gt["squim_pesq"],
-        )
+        raw = self.measure(wav)
+        if self.protocol == PROTOCOL_V2:
+            points = overall_quality_score(error_rate=error, measured=raw, gt=gt)
+            reference_scores = {f"gt_{metric}": gt[metric] for metric in QUALITY_WEIGHTS}
+        else:
+            points = overall_score(
+                error_rate=error,
+                dnsmos=raw["dnsmos_ovrl"], gt_dnsmos=gt["dnsmos_ovrl"],
+                squim_pesq=raw["squim_pesq"], gt_squim_pesq=gt["squim_pesq"],
+            )
+            reference_scores = {
+                "gt_dnsmos_ovrl": gt["dnsmos_ovrl"], "gt_squim_pesq": gt["squim_pesq"],
+                "D": points["dnsmos_score"] / 30, "P": points["squim_pesq_score"] / 20,
+            }
         return {
-            "language": lang, "transcript": transcript, "error_rate": error,
-            **counts, **raw, **provenance,
-            "gt_dnsmos_ovrl": gt["dnsmos_ovrl"], "gt_squim_pesq": gt["squim_pesq"],
-            "C": points["accuracy_score"] / 50, "D": points["dnsmos_score"] / 30,
-            "P": points["squim_pesq_score"] / 20,
+            "protocol": self.protocol, "language": lang, "transcript": transcript, "error_rate": error,
+            **counts, **raw, **provenance, **reference_scores,
+            "C": points["accuracy_score"] / 50,
             **points, "score": points["overall_score"],
         }
 
@@ -100,4 +129,5 @@ def score(case, wav, ctx):
 
 
 def aggregate(rows):
-    return {"protocol": PROTOCOL, **macro(rows, "language", LANGUAGES)}
+    protocol = rows[0].get("protocol", PROTOCOL_V1) if rows else PROTOCOL_V1
+    return {"protocol": protocol, **macro(rows, "language", LANGUAGES)}

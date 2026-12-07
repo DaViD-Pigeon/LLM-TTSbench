@@ -29,14 +29,17 @@ LLM-TTSbench 用双向频谱程序接口评测前沿 LLM 的声音理解与生�
 
 ## 基础 TTS 评分
 
-[`evaluation/tts/`](evaluation/tts/) 对照题单中的 `reference.audio` 给已归档的生成音频评分。逐句满分 100，英文用 Whisper large-v3 的 WER，中文用 Paraformer-zh 的 CER，字词准确度得 `50 × max(0, 1−错误率)`。DNSMOS-OVRL 和 SQUIM-PESQ 分别占 30 和 20 分。每项把原始值 1 映射为 0，把该句参考音频经 Griffin–Lim 重建后的质量分映射为满分，再将候选分限制在该项范围内。
+新版协议 `tts-gt-50-15-15-20-v2` 逐句满分 100。字词准确度占 50 分，英文用 Whisper large-v3 的 WER，中文用 Paraformer-zh 的 CER。DNSMOS-BAK、NISQA MOS 和 UTMOSv2 分别占 15、15 和 20 分。每项以原始分 1 为零分、该句原始 GT 的实测值为满分，超出区间的候选分封顶或归零。先逐句计分，再按中英等权聚合。[完整评分协议](docs/basic-tts-scoring.md) · [50 条 GT WAV 和实测分](https://huggingface.co/datasets/hwprojectteam/Code2Audio_TestSet/tree/main/basic_tts)
 
 ```bash
 python -m pip install -e '.[evaluation,tts]'
-python -m evaluation.tts cases.jsonl --run-dir runs/tts --out runs/tts/scores.json
+python -m evaluation.tts cases.jsonl --run-dir runs/tts --config tts-scorers.json \
+  --tts-protocol v2 --out runs/tts/scores.json
 ```
 
-可用 `--tts-gt-baseline` 复用已测的逐句 GT 分数。`--config` 支持 `tts_whisper`、`tts_paraformer` 本地权重路径和 `tts_asr_device`。已有候选指标和 GT 质量分时，可用 `python -m evaluation.tts.overall_score --help` 查看单句复算参数。
+命令读取含 `reference.audio` 的评测题单和 `model_clients run` 归档的候选音频。新版需要本地 ASR 与三个音质模型，配置字段和权重版本见[新版评分用法](docs/basic-tts-scoring.md#新版-overall)。历史 `50/30/20` 批次可用 `--tts-protocol v1` 复算。省略该参数时沿用历史默认值。
+
+基础 TTS 提供两条渲染路线。频谱路线使用 128 次 Griffin–Lim、动量 0.99 和固定相位种子。原生路线使用 Csound 的三共振峰 FOF 发声并关闭额外摩擦噪声。[渲染参数与复现命令](docs/basic-tts-scoring.md#渲染路线)
 
 ## 快速开始
 

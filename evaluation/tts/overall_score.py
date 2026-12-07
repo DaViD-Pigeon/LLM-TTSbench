@@ -5,6 +5,23 @@ import json
 
 from evaluation.metrics import finite, scale, unit
 
+QUALITY_WEIGHTS = {"dnsmos_bak": 15, "nisqa_mos": 15, "utmosv2": 20}
+
+
+def overall_quality_score(*, error_rate, measured, gt):
+    """Score the Basic TTS 50/15/15/20 protocol with original-GT anchors."""
+    error_rate = finite(error_rate)
+    if error_rate < 0:
+        raise ValueError("WER/CER cannot be negative")
+    scores = {"accuracy_score": 50 * unit(1 - error_rate)}
+    for metric, weight in QUALITY_WEIGHTS.items():
+        anchor = finite(gt[metric])
+        if anchor <= 1:
+            raise ValueError(f"GT {metric} must exceed the lower bound of 1")
+        scores[f"{metric}_score"] = weight * scale(measured[metric], 1, anchor)
+    scores["overall_score"] = sum(scores.values())
+    return scores
+
 
 def overall_score(*, error_rate, dnsmos, gt_dnsmos, squim_pesq, gt_squim_pesq):
     error_rate = finite(error_rate)

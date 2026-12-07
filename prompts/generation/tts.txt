@@ -1,4 +1,5 @@
 Draw one speaker saying the supplied text exactly once, in order, in the specified language. Aim for conversational speech that a listener can transcribe on first hearing.
+Use ASCII punctuation for Python syntax. Nested helpers may use nonlocal for local state, and np.gradient is available for numerical differences.
 
 Clarity
 Give each vowel distinct formants and let them move through diphthongs and transitions. Time consonant closures and releases so similar syllables are distinguishable. Give the final syllable time to finish.
