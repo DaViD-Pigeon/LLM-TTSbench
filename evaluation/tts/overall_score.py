@@ -7,7 +7,7 @@ import math
 from evaluation.metrics import finite, scale
 
 QUALITY_WEIGHTS = {"dnsmos_bak": 15, "nisqa_mos": 15, "utmosv2": 20}
-MOS_RANGE = (1, 5)
+MOS_RANGE = (0, 5)
 # The output range of TorchAudio's wideband SQUIM-PESQ head.
 PESQ_RANGE = (1, 0.999 + 4 / (1 + math.exp(-1.3669 * 4.5 + 3.8224)))
 
@@ -20,7 +20,7 @@ def accuracy(error_rate):
 
 
 def legacy_quality(dnsmos, squim_pesq):
-    return scale(dnsmos, *MOS_RANGE), scale(squim_pesq, *PESQ_RANGE)
+    return scale(dnsmos, 1, 5), scale(squim_pesq, *PESQ_RANGE)
 
 
 def overall_quality_score(*, error_rate, measured):

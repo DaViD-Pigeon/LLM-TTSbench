@@ -29,7 +29,7 @@ LLM-TTSbench 用双向频谱程序接口评测前沿 LLM 的声音理解与生�
 
 ## 基础 TTS 评分
 
-新版协议 `tts-fixed-50-15-15-20-v3` 逐句满分 100。字词准确度占 50 分，英文用 Whisper large-v3 的 WER，中文用 Paraformer-zh 的 CER。DNSMOS-BAK、NISQA MOS 和 UTMOSv2 分别占 15、15 和 20 分。三个音质指标各自从固定量程 [1, 5] 线性映射，超出区间的分数封顶或归零。GT 音频单独评分，作为对照。先逐句计分，再按中英等权聚合。[完整评分协议](docs/basic-tts-scoring.md) · [50 条 GT WAV 和实测分](https://huggingface.co/datasets/hwprojectteam/Code2Audio_TestSet/tree/main/basic_tts)
+新版协议 `tts-fixed-50-15-15-20-v4` 逐句满分 100。字词准确度占 50 分，英文用 Whisper large-v3 的 WER，中文用 Paraformer-zh 的 CER。DNSMOS-BAK、NISQA MOS 和 UTMOSv2 分别占 15、15 和 20 分。三个音质指标各自从固定量程 [0, 5] 线性映射，超出区间的分数封顶或归零。GT 音频单独评分，作为对照。先逐句计分，再按中英等权聚合。[完整评分协议](docs/basic-tts-scoring.md) · [50 条 GT WAV 和实测分](https://huggingface.co/datasets/hwprojectteam/Code2Audio_TestSet/tree/main/basic_tts)
 
 ```bash
 python -m pip install -e '.[evaluation,tts]'

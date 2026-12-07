@@ -27,9 +27,9 @@ QUALITY = dict(dnsmos_bak=4.0, nisqa_mos=4.0, utmosv2=4.0)
 class InstructTTSScoringTest(unittest.TestCase):
     def test_three_tiers_and_clipped_expressiveness(self):
         for tier, expected in (
-            ("full", 91.25),
-            ("partial", 81.25),
-            ("none", 71.25),
+            ("full", 93),
+            ("partial", 83),
+            ("none", 73),
             (None, None),
         ):
             result = points(0, tier, QUALITY, 1.3)
@@ -37,6 +37,8 @@ class InstructTTSScoringTest(unittest.TestCase):
         result = points(0.1, "partial", QUALITY, -0.0005)
         self.assertEqual(result["accuracy_score"], 27)
         self.assertEqual(result["deear_score"], 0)
+        result = points(1, "none", {**QUALITY, "utmosv2": 0.75}, 0)
+        self.assertEqual(result["utmosv2_score"], 2.25)
         with self.assertRaises(ValueError):
             points(-0.01, "full", QUALITY, 0.5)
 
@@ -135,7 +137,7 @@ class InstructTTSScoringTest(unittest.TestCase):
                 report = evaluate([case], root, root, AudioScorers(config))["tasks"][
                     "instruct_tts"
                 ]
-                self.assertEqual(report["cases"][0]["score"], 73.75)
+                self.assertEqual(report["cases"][0]["score"], 75.5)
                 self.assertEqual(report["controls"]["reverb"]["partial"], 1)
                 self.assertEqual(report["review_queue"], [])
                 self.assertIsNone(report["score"])  # One language/attribute only.

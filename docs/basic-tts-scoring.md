@@ -2,7 +2,7 @@
 
 ## 新版 Overall
 
-协议 `tts-fixed-50-15-15-20-v3` 使用冻结的 50 条样本，中英文各 25 条。令 `E` 为英文 WER 或中文 CER。DNSMOS-BAK、NISQA MOS 和 UTMOSv2 均使用固定量程 [1, 5]，逐项计算 `q_m = clip((m−1)/4, 0, 1)`。报告保留模型输出的原始指标。GT 音频单独测量，作为对照。
+协议 `tts-fixed-50-15-15-20-v4` 使用冻结的 50 条样本，中英文各 25 条。令 `E` 为英文 WER 或中文 CER。DNSMOS-BAK、NISQA MOS 和 UTMOSv2 均使用固定量程 [0, 5]，逐项计算 `q_m = clip(m/5, 0, 1)`。报告保留模型输出的原始指标。GT 音频单独测量，作为对照。
 
 $$
 \mathrm{Overall}=50\max(0,1-E)+15q_{\mathrm{BAK}}+15q_{\mathrm{NISQA}}+20q_{\mathrm{UTMOSv2}}.

@@ -6,7 +6,7 @@
 | --- | ---: | --- |
 | 字词准确度 | 30 | 英文 Whisper large-v3 WER，中文 Paraformer-zh CER。按 `30 × clip(1 − 错误率, 0, 1)`。 |
 | APS 遵循 | 20 | 完全符合 20，部分符合 10，完全不符合 0。 |
-| DNSMOS-BAK | 10 | `权重 × clip((候选 − 1) / 4, 0, 1)`，量程为 [1, 5]。 |
+| DNSMOS-BAK | 10 | `权重 × clip(候选 / 5, 0, 1)`，量程为 [0, 5]。 |
 | NISQA-MOS | 10 | 同上。 |
 | UTMOSv2 | 15 | 同上。 |
 | DeEAR | 15 | `15 × clip(score_expressive, 0, 1)`。同时保留综合原分与三个模型子项。 |
@@ -70,7 +70,7 @@ DeEAR 使用 [官方推理脚本](https://github.com/FreedomIntelligence/Express
 }
 ```
 
-协议版本为 `instruct-tts-fixed-30-20-10-10-15-15-v2`。评分读取候选音频、目标文本和 APS 判据。首次跑分可以省略未生成的听审文件。
+协议版本为 `instruct-tts-fixed-30-20-10-10-15-15-v3`。评分读取候选音频、目标文本和 APS 判据。首次跑分可以省略未生成的听审文件。
 
 ```bash
 python -m evaluation.instruct_tts /path/to/manifest.jsonl \
