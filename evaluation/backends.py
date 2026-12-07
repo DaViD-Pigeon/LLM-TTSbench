@@ -87,6 +87,12 @@ class AudioScorers:
         return {k: scale(v, anchors[k]["low"], anchors[k]["high"]) for k, v in raw.items()}
 
     @cached_property
+    def basic_tts(self):
+        from evaluation.tts.scoring import TTSScorer
+
+        return TTSScorer(self)
+
+    @cached_property
     def sound_clap(self):
         from llm_ttsbench.evaluate import Clap
 

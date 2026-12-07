@@ -27,6 +27,17 @@ LLM-TTSbench 用双向频谱程序接口评测前沿 LLM 的声音理解与生�
 | `python -m evaluation <manifest> --run-dir <dir> --out <report>` | 对存档结果评分，输出 JSON 报告。用 `--config` 指定评分器、模型权重和校准文件。 |
 | `python -m evaluation.calibrate <calibration.jsonl> --out <calibration.json>` | 用独立的中英文语音估算 DNSMOS-OVRL 和 SQUIM-PESQ 校准锚点。每行校准记录包含 `language` 和 `audio`。 |
 
+## 基础 TTS 评分
+
+[`evaluation/tts/`](evaluation/tts/) 对照题单中的 `reference.audio` 给已归档的生成音频评分。逐句满分 100，英文用 Whisper large-v3 的 WER，中文用 Paraformer-zh 的 CER，字词准确度得 `50 × max(0, 1−错误率)`。DNSMOS-OVRL 和 SQUIM-PESQ 分别占 30 和 20 分。每项把原始值 1 映射为 0，把该句参考音频经 Griffin–Lim 重建后的质量分映射为满分，再将候选分限制在该项范围内。
+
+```bash
+python -m pip install -e '.[evaluation,tts]'
+python -m evaluation.tts cases.jsonl --run-dir runs/tts --out runs/tts/scores.json
+```
+
+可用 `--tts-gt-baseline` 复用已测的逐句 GT 分数。`--config` 支持 `tts_whisper`、`tts_paraformer` 本地权重路径和 `tts_asr_device`。已有候选指标和 GT 质量分时，可用 `python -m evaluation.tts.overall_score --help` 查看单句复算参数。
+
 ## 快速开始
 
 需要 Python 3.11 或以上。在虚拟环境安装核心依赖。运行需要音质或音频相似度评分的任务时，安装 `.[evaluation]` 并配置对应权重。
@@ -35,10 +46,10 @@ LLM-TTSbench 用双向频谱程序接口评测前沿 LLM 的声音理解与生�
 python -m pip install -e .
 ```
 
-题单是 JSONL 文件，每行至少包含 `id`、`task` 和 `input`。`reference` 保存评分真值，音频路径相对于题单所在目录。可以把下面两行保存为 `cases.jsonl`，并为 ASR 准备自己的录音。
+题单是 JSONL 文件，每行至少包含 `id`、`task` 和 `input`。`reference` 保存评分真值，音频路径相对于题单所在目录。可以把下面两行保存为 `cases.jsonl`，并准备 TTS 参考音频和 ASR 输入录音。
 
 ```jsonl
-{"id":"tts-en-001","task":"tts","input":{"language":"en","text":"The lamp is on."}}
+{"id":"tts-en-001","task":"tts","input":{"language":"en","text":"The lamp is on."},"reference":{"audio":"clips/tts-en-001.flac"}}
 {"id":"asr-en-001","task":"asr","input":{"language":"en","audio":"clips/asr-en-001.wav"},"reference":{"text":"The lamp is on."}}
 ```
 

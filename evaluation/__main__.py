@@ -12,7 +12,7 @@ from .backends import AudioScorers
 from .runner import evaluate
 
 
-def main():
+def main(fixed_task=None):
     p = argparse.ArgumentParser(
         description="Score one archived benchmark run on the frozen manifest"
     )
@@ -20,13 +20,18 @@ def main():
     p.add_argument("--run-dir", type=Path, required=True)
     p.add_argument("--config", type=Path, help="Scoring model paths and calibration file")
     p.add_argument("--out", type=Path, required=True)
-    p.add_argument("--task", choices=TASKS, action="append")
+    p.add_argument("--tts-gt-baseline", type=Path, help="Archived per-case GT quality JSONL")
+    if fixed_task is None:
+        p.add_argument("--task", choices=TASKS, action="append")
     args = p.parse_args()
     cfg = json.loads(args.config.read_text()) if args.config else {}
+    if args.tts_gt_baseline is not None:
+        cfg["tts_gt_baseline"] = str(args.tts_gt_baseline.resolve())
+    rows = load_manifest(args.manifest, [fixed_task] if fixed_task else args.task)
+    if fixed_task == "tts" and any(not row.get("reference", {}).get("audio") for row in rows):
+        p.error("Every basic TTS record must provide reference.audio")
     audio = AudioScorers(cfg, base=args.config.parent if args.config else ".")
-    report = evaluate(
-        load_manifest(args.manifest, args.task), args.manifest.parent, args.run_dir, audio
-    )
+    report = evaluate(rows, args.manifest.parent, args.run_dir, audio)
     report["manifest_sha256"] = hashlib.sha256(args.manifest.read_bytes()).hexdigest()
     report["scorer_config_sha256"] = (
         hashlib.sha256(args.config.read_bytes()).hexdigest() if args.config else None
@@ -43,6 +48,9 @@ def main():
         "librosa",
         "pyloudnorm",
         "audiobox-aesthetics",
+        "funasr",
+        "modelscope",
+        "zhconv",
         "soundfile",
         "Pillow",
     ):
@@ -51,7 +59,7 @@ def main():
         except PackageNotFoundError:
             continue
     report["scoring_inputs"] = {}
-    for name in ("calibration", "instrument_library"):
+    for name in ("calibration", "instrument_library", "tts_gt_baseline"):
         if name in cfg:
             asset = audio.base / cfg[name]
             if asset.is_file():

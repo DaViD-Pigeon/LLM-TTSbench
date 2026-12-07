@@ -72,7 +72,14 @@ def evaluate(rows, base, run, audio=None):
     tasks = {}
     models, modes = set(), set()
     for task, cases in grouped.items():
-        operator = importlib.import_module(f"evaluation.{direction(task)}.{task}")
+        module = f"evaluation.{direction(task)}.{task}"
+        if task == "tts":
+            paired = [bool(case.get("reference", {}).get("audio")) for case in cases]
+            if any(paired) and not all(paired):
+                raise ValueError("Do not mix GT-backed and legacy basic TTS cases in one task")
+            if all(paired):
+                module = "evaluation.tts.scoring"
+        operator = importlib.import_module(module)
         scored, pending = [], []
         for case in cases:
             folder = Path(run) / task / case["id"]

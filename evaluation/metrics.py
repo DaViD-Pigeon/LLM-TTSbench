@@ -47,13 +47,17 @@ def edit_counts(target, prediction, lang):
     gold, hyp = tokenized(target, lang), tokenized(prediction, lang)
     if not gold:
         raise ValueError("A nonempty reference transcript is required")
+    return edit_distance(gold, hyp), len(gold)
+
+
+def edit_distance(gold, hyp):
     previous = list(range(len(hyp) + 1))
     for i, a in enumerate(gold, 1):
         row = [i]
         for j, b in enumerate(hyp, 1):
             row.append(min(previous[j] + 1, row[-1] + 1, previous[j - 1] + (a != b)))
         previous = row
-    return previous[-1], len(gold)
+    return previous[-1]
 
 
 def finite(value):
@@ -125,7 +129,10 @@ def component_means(task, rows):
         "music_transcription": ("f1",),
     }
     summary = {}
-    for key in columns.get(task, ()):
+    keys = columns.get(task, ())
+    if task == "tts" and any("overall_score" in row for row in rows):
+        keys += ("gt_dnsmos_ovrl", "gt_squim_pesq", "accuracy_score", "dnsmos_score", "squim_pesq_score")
+    for key in keys:
         values = []
         for row in rows:
             value = row
