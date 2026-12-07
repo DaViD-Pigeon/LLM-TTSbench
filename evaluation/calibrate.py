@@ -1,4 +1,4 @@
-"""Build language-specific DNSMOS/SQUIM anchors from disjoint real speech recordings."""
+"""Measure historical DNSMOS/SQUIM anchors for diagnostics."""
 
 import argparse
 import hashlib

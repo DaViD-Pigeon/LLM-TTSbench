@@ -27,18 +27,18 @@ QUALITY = dict(dnsmos_bak=4.0, nisqa_mos=4.0, utmosv2=4.0)
 class InstructTTSScoringTest(unittest.TestCase):
     def test_three_tiers_and_clipped_expressiveness(self):
         for tier, expected in (
-            ("full", 100),
-            ("partial", 90),
-            ("none", 80),
+            ("full", 91.25),
+            ("partial", 81.25),
+            ("none", 71.25),
             (None, None),
         ):
-            result = points(0, tier, QUALITY, QUALITY, 1.3)
+            result = points(0, tier, QUALITY, 1.3)
             self.assertEqual(result["overall_score"], expected)
-        result = points(0.1, "partial", QUALITY, QUALITY, -0.0005)
+        result = points(0.1, "partial", QUALITY, -0.0005)
         self.assertEqual(result["accuracy_score"], 27)
         self.assertEqual(result["deear_score"], 0)
         with self.assertRaises(ValueError):
-            points(-0.01, "full", QUALITY, QUALITY, 0.5)
+            points(-0.01, "full", QUALITY, 0.5)
 
     def test_numeric_intervals_are_inclusive_and_nested(self):
         self.assertEqual(numeric_tier(-2, [None, -2], [None, -0.5]), "full")
@@ -78,7 +78,7 @@ class InstructTTSScoringTest(unittest.TestCase):
                     "text": "Hello.",
                     "instruction": "Use audible hall reverb.",
                 },
-                "reference": {"audio": "gt.wav", "control": rule},
+                "reference": {"control": rule},
             }
             folder = root / "instruct_tts" / case["id"]
             folder.mkdir(parents=True)
@@ -107,7 +107,6 @@ class InstructTTSScoringTest(unittest.TestCase):
             )
             with speech as speech_class, expression as deear:
                 scorer = speech_class.return_value
-                scorer.gt_quality.return_value = QUALITY, {}
                 scorer.measure.return_value = QUALITY
                 scorer.asr.transcript.return_value = "Hello."
                 review = dict(
@@ -136,7 +135,7 @@ class InstructTTSScoringTest(unittest.TestCase):
                 report = evaluate([case], root, root, AudioScorers(config))["tasks"][
                     "instruct_tts"
                 ]
-                self.assertEqual(report["cases"][0]["score"], 82.5)
+                self.assertEqual(report["cases"][0]["score"], 73.75)
                 self.assertEqual(report["controls"]["reverb"]["partial"], 1)
                 self.assertEqual(report["review_queue"], [])
                 self.assertIsNone(report["score"])  # One language/attribute only.

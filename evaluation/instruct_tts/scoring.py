@@ -9,10 +9,11 @@ from evaluation.backends import ScorerUnavailable
 from evaluation.instruct_tts import PROTOCOL
 from evaluation.instruct_tts import deear
 from evaluation.instruct_tts.controls import APSScorer, ATTRIBUTES, TIERS, attribute
-from evaluation.metrics import LANGUAGES, finite, language, macro, mean, scale, unit
+from evaluation.metrics import LANGUAGES, language, macro, mean, scale, unit
 from evaluation.runner import checked_audio
 from evaluation.tts import PROTOCOL_V2
 from evaluation.tts.asr import text_error_rate
+from evaluation.tts.overall_score import MOS_RANGE, accuracy
 from evaluation.tts.scoring import TTSScorer
 from utils.manifest import input_signature
 
@@ -27,14 +28,12 @@ COMPONENTS = (
 )
 
 
-def points(error_rate, tier, measured, gt, expressive):
-    if finite(error_rate) < 0:
-        raise ValueError("WER/CER cannot be negative")
+def points(error_rate, tier, measured, expressive):
     scores = {
-        "accuracy_score": 30 * unit(1 - error_rate),
+        "accuracy_score": 30 * accuracy(error_rate),
         "adherence_score": TIERS[tier] if tier is not None else None,
         **{
-            f"{key}_score": weight * scale(measured[key], 1, gt[key])
+            f"{key}_score": weight * scale(measured[key], *MOS_RANGE)
             for key, weight in QUALITY_WEIGHTS.items()
         },
         "deear_score": 15 * unit(expressive),
@@ -54,12 +53,7 @@ class InstructTTSScorer:
     def __init__(self, ctx):
         self.ctx = ctx
         self.audio = ctx.audio
-        self.speech = TTSScorer(
-            self.audio,
-            protocol=PROTOCOL_V2,
-            task="instruct_tts",
-            baseline_key="instruct_tts_gt_baseline",
-        )
+        self.speech = TTSScorer(self.audio, protocol=PROTOCOL_V2)
         self.controls = APSScorer(self.audio, self.speech.asr)
 
     @cached_property
@@ -118,7 +112,6 @@ class InstructTTSScorer:
             expressive = self.deear_scores.get(wav.resolve())
             if expressive is None:
                 raise ScorerUnavailable(f"No DeEAR prediction for {case['id']}")
-            gt, provenance = self.speech.gt_quality(case, self.ctx.base)
             hypothesis = self.speech.asr.transcript(wav, lang)
             edits = text_error_rate(fields["text"], hypothesis, lang)
             error_rate = edits["cer" if lang == "zh" else "wer"]
@@ -133,7 +126,7 @@ class InstructTTSScorer:
                 "overall_score": None,
             }
         weighted = points(
-            error_rate, decision, measured, gt, expressive["score_expressive"]
+            error_rate, decision, measured, expressive["score_expressive"]
         )
         return {
             **result,
@@ -141,8 +134,6 @@ class InstructTTSScorer:
             **measured,
             **expressive,
             **weighted,
-            **provenance,
-            **{f"gt_{key}": gt[key] for key in QUALITY_WEIGHTS},
             "transcript": hypothesis,
             "error_rate": error_rate,
             "score": weighted["overall_score"],

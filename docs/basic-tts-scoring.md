@@ -2,7 +2,7 @@
 
 ## 新版 Overall
 
-协议 `tts-gt-50-15-15-20-v2` 使用冻结的 50 条样本，中英文各 25 条。令 `E` 为英文 WER 或中文 CER。对每项音质指标 `m`，令 `q_m = clip((m−1)/(m_GT−1), 0, 1)`，其中 `m_GT` 由同一条原始参考音频直接测得。
+协议 `tts-fixed-50-15-15-20-v3` 使用冻结的 50 条样本，中英文各 25 条。令 `E` 为英文 WER 或中文 CER。DNSMOS-BAK、NISQA MOS 和 UTMOSv2 均使用固定量程 [1, 5]，逐项计算 `q_m = clip((m−1)/4, 0, 1)`。报告保留模型输出的原始指标。GT 音频单独测量，作为对照。
 
 $$
 \mathrm{Overall}=50\max(0,1-E)+15q_{\mathrm{BAK}}+15q_{\mathrm{NISQA}}+20q_{\mathrm{UTMOSv2}}.
@@ -27,26 +27,22 @@ python -m evaluation.tts cases.jsonl --run-dir runs/tts --config tts-scorers.jso
   --tts-protocol v2 --out runs/tts/scores.json
 ```
 
-`cases.jsonl` 使用评测题单格式，每条包含 `id`、`task`、`input.language`、`input.text` 和 `reference.audio`。音频路径相对题单所在目录。可用 `--tts-gt-baseline` 复用按 `id` 归档的原始 GT 分数，每行含 `task: "tts"`、`gt_sha256` 和 `raw` 中的三项指标。`basic_tts/manifest.jsonl` 采用数据发布格式，提供原文、GT 路径和三项原始分。[Hugging Face 基础 TTS 数据集](https://huggingface.co/datasets/hwprojectteam/Code2Audio_TestSet/tree/main/basic_tts)
+`cases.jsonl` 中每条至少包含 `id`、`task`、`input.language` 和 `input.text`。`reference.audio` 可随题单保存供对照。数据发布版的 `basic_tts/manifest.jsonl` 提供原文、GT 路径和原始 GT 音质分。[Hugging Face 基础 TTS 数据集](https://huggingface.co/datasets/hwprojectteam/Code2Audio_TestSet/tree/main/basic_tts)
 
-## 历史 50/30/20 计分
-
-`tts-gt-50-30-20-v1` 使用 2026-12-06 冻结包中 `task=tts` 的 50 条记录。英文用 Whisper large-v3 的 WER，中文用 Paraformer-zh 的 CER。先去标点和空白差异，中文转简体后逐字符计数，英文保留词内撇号并按词计数。逐条报告识别结果、原始错误率、两项候选和 GT 质量分，以及各项得分。[Seed-TTS-Eval ASR](https://github.com/BytedanceSpeech/seed-tts-eval/blob/main/run_wer.py)
-
-逐句总分由三项相加。字词准确分是 `50 × max(0, 1−WER/CER)`。DNSMOS-OVRL 和 SQUIM-PESQ 分别是 `30 × clip((候选−1)/(GT−1), 0, 1)` 和 `20 × clip((候选−1)/(GT−1), 0, 1)`。2026-12-07 已发布横评从原始 GT 音频直接测量两项质量锚点，两种渲染共用 `runs/20261207-basic-tts-batch/references/gt-baseline-direct.jsonl`。参考分必须大于 1，评分前检查参考音频哈希。冻结包中的 `scoring-v3/gt-baseline.jsonl` 对应更早的 Griffin–Lim 重建音基准。
-
-```bash
-python -m evaluation.tts cases.jsonl --run-dir runs/tts --config tts-scorers.json \
-  --tts-protocol v1 --tts-gt-baseline anchors-v1.jsonl --out runs/tts/scores-v1.json
-```
-
-`--run-dir` 指向 `model_clients run` 保存的模型试跑目录。模型端只收到待朗读文本。`--config` 可提供 `tts_whisper`、`tts_paraformer` 本地权重路径和 `tts_asr_device`。复现该批次须显式提供原始音频锚点。v1 省略 `--tts-gt-baseline` 时从 Griffin–Lim 重建音计算历史锚点。`python -m evaluation` 对含 GT 的基础 TTS 也支持 `--tts-protocol`。
-
-已测得原始指标时，可单独复算一条。下面 DNSMOS 得 15 分。
+已测得原始指标时，可直接复算逐句分数。
 
 ```bash
 python -m evaluation.tts.overall_score --wer 0.2 \
-  --dnsmos 2 --gt-dnsmos 3 --squim-pesq 2 --gt-squim-pesq 3
+  --dnsmos-bak 3 --nisqa-mos 3 --utmosv2 3
+```
+
+## 历史指标组合
+
+`--tts-protocol v1` 保留 50 分字词准确度、30 分 DNSMOS-OVRL 和 20 分 SQUIM-PESQ，对应报告版本 `tts-fixed-50-30-20-v2`。`--tts-protocol legacy` 保留早期的 60/20/20 权重和多语种 Whisper 转写，对应 `tts-fixed-60-20-20-v1`。两者均将 OVRL 按 [1, 5]、SQUIM-PESQ 按 TorchAudio 宽带输出层的 [1, 4.6439] 线性映射。旧参数 `--tts-gt-baseline` 可随历史命令传入，固定量程评分会忽略它。[TorchAudio SQUIM-PESQ 量程](https://github.com/pytorch/audio/blob/v2.8.0/src/torchaudio/models/squim/objective.py)
+
+```bash
+python -m evaluation.tts cases.jsonl --run-dir runs/tts --config tts-scorers.json \
+  --tts-protocol v1 --out runs/tts/scores-v1.json
 ```
 
 ## 模型配置与音质试跑

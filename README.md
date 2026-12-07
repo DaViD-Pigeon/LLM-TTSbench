@@ -24,12 +24,12 @@ LLM-TTSbench 用双向频谱程序接口评测前沿 LLM 的声音理解与生�
 | `python -m utils <audio> <output_dir>` | 从录音导出 `spectrum.py`、`spectrum.png`、`matched.png` 和 `input.json`。 |
 | `python -m model_clients request <manifest> --model <id>` | 离线打印即将提交的请求。配合 `--task` 和 `--mode` 检查题面和输入载体。 |
 | `python -m model_clients run <manifest> --model <id> --run-dir <dir>` | 调用兼容 Chat Completions 的端点并归档结果。每个模型和输入条件使用独立的输出目录。 |
-| `python -m evaluation <manifest> --run-dir <dir> --out <report>` | 对存档结果评分，输出 JSON 报告。用 `--config` 指定评分器、模型权重和校准文件。 |
-| `python -m evaluation.calibrate <calibration.jsonl> --out <calibration.json>` | 用独立的中英文语音估算 DNSMOS-OVRL 和 SQUIM-PESQ 校准锚点。每行校准记录包含 `language` 和 `audio`。 |
+| `python -m evaluation <manifest> --run-dir <dir> --out <report>` | 对存档结果评分，输出 JSON 报告。用 `--config` 指定评分器和模型权重。 |
+| `python -m evaluation.calibrate <calibration.jsonl> --out <calibration.json>` | 测量独立中英文语音上的历史 DNSMOS-OVRL 和 SQUIM-PESQ 校准锚点，用于诊断。 |
 
 ## 基础 TTS 评分
 
-新版协议 `tts-gt-50-15-15-20-v2` 逐句满分 100。字词准确度占 50 分，英文用 Whisper large-v3 的 WER，中文用 Paraformer-zh 的 CER。DNSMOS-BAK、NISQA MOS 和 UTMOSv2 分别占 15、15 和 20 分。每项以原始分 1 为零分、该句原始 GT 的实测值为满分，超出区间的候选分封顶或归零。先逐句计分，再按中英等权聚合。[完整评分协议](docs/basic-tts-scoring.md) · [50 条 GT WAV 和实测分](https://huggingface.co/datasets/hwprojectteam/Code2Audio_TestSet/tree/main/basic_tts)
+新版协议 `tts-fixed-50-15-15-20-v3` 逐句满分 100。字词准确度占 50 分，英文用 Whisper large-v3 的 WER，中文用 Paraformer-zh 的 CER。DNSMOS-BAK、NISQA MOS 和 UTMOSv2 分别占 15、15 和 20 分。三个音质指标各自从固定量程 [1, 5] 线性映射，超出区间的分数封顶或归零。GT 音频单独评分，作为对照。先逐句计分，再按中英等权聚合。[完整评分协议](docs/basic-tts-scoring.md) · [50 条 GT WAV 和实测分](https://huggingface.co/datasets/hwprojectteam/Code2Audio_TestSet/tree/main/basic_tts)
 
 ```bash
 python -m pip install -e '.[evaluation,tts]'
@@ -37,7 +37,7 @@ python -m evaluation.tts cases.jsonl --run-dir runs/tts --config tts-scorers.jso
   --tts-protocol v2 --out runs/tts/scores.json
 ```
 
-命令读取含 `reference.audio` 的评测题单和 `model_clients run` 归档的候选音频。新版需要本地 ASR 与三个音质模型，配置字段和权重版本见[新版评分用法](docs/basic-tts-scoring.md#新版-overall)。历史 `50/30/20` 批次可用 `--tts-protocol v1` 复算。省略该参数时沿用历史默认值。
+命令读取题单中的目标文本以及 `model_clients run` 归档的候选音频。默认使用 `v2` 指标组合。历史 `50/30/20` 和 `60/20/20` 的指标组合分别用 `--tts-protocol v1` 和 `--tts-protocol legacy`，也采用固定量程。[模型配置和评分用法](docs/basic-tts-scoring.md#新版-overall)
 
 基础 TTS 提供两条渲染路线。频谱路线使用 128 次 Griffin–Lim、动量 0.99 和固定相位种子。原生路线使用 Csound 的三共振峰 FOF 发声并关闭额外摩擦噪声。[渲染参数与复现命令](docs/basic-tts-scoring.md#渲染路线)
 

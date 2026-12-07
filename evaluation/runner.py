@@ -8,6 +8,7 @@ from pathlib import Path
 
 from evaluation.backends import AudioScorers, ScorerUnavailable
 from evaluation.metrics import component_means, mean
+from evaluation.tts import PROTOCOL_LEGACY, PROTOCOL_V2, resolve_protocol
 from llm_ttsbench.chat import model_text
 from prompts import GENERATION, UNDERSTANDING, direction
 from utils.manifest import input_signature
@@ -76,10 +77,8 @@ def evaluate(rows, base, run, audio=None):
     for task, cases in grouped.items():
         module = f"evaluation.{direction(task)}.{task}"
         if task == "tts":
-            paired = [bool(case.get("reference", {}).get("audio")) for case in cases]
-            if any(paired) and not all(paired):
-                raise ValueError("Do not mix GT-backed and legacy basic TTS cases in one task")
-            if all(paired):
+            protocol = resolve_protocol(ctx.audio.config.get("tts_protocol", PROTOCOL_V2))
+            if protocol != PROTOCOL_LEGACY:
                 module = "evaluation.tts.scoring"
         if task == "instruct_tts" and ctx.audio.config.get("instruct_tts_protocol") == "v1":
             module = "evaluation.instruct_tts.scoring"

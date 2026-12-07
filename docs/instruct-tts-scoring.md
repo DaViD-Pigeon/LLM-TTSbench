@@ -6,7 +6,7 @@
 | --- | ---: | --- |
 | 字词准确度 | 30 | 英文 Whisper large-v3 WER，中文 Paraformer-zh CER。按 `30 × clip(1 − 错误率, 0, 1)`。 |
 | APS 遵循 | 20 | 完全符合 20，部分符合 10，完全不符合 0。 |
-| DNSMOS-BAK | 10 | `权重 × clip((候选 − 1) / (GT − 1), 0, 1)`。 |
+| DNSMOS-BAK | 10 | `权重 × clip((候选 − 1) / 4, 0, 1)`，量程为 [1, 5]。 |
 | NISQA-MOS | 10 | 同上。 |
 | UTMOSv2 | 15 | 同上。 |
 | DeEAR | 15 | `15 × clip(score_expressive, 0, 1)`。同时保留综合原分与三个模型子项。 |
@@ -66,12 +66,11 @@ DeEAR 使用 [官方推理脚本](https://github.com/FreedomIntelligence/Express
   "instruct_deear_model": "/weights/deear",
   "instruct_deear_python": "/path/to/deear-env/bin/python",
   "instruct_tts_controls": "controls.json",
-  "instruct_tts_reviews": "reviews.jsonl",
-  "instruct_tts_gt_baseline": "gt-baseline.jsonl"
+  "instruct_tts_reviews": "reviews.jsonl"
 }
 ```
 
-缺省时从原始 GT 音频测 BAK、NISQA、UTMOSv2，已有离线锚点可通过 `instruct_tts_gt_baseline` 复用。锚点的 `task` 为 `instruct_tts`，按 `id` 和 `gt_sha256` 校验。首次跑分可以省略未生成的听审文件。
+协议版本为 `instruct-tts-fixed-30-20-10-10-15-15-v2`。评分读取候选音频、目标文本和 APS 判据。首次跑分可以省略未生成的听审文件。
 
 ```bash
 python -m evaluation.instruct_tts /path/to/manifest.jsonl \
@@ -79,4 +78,4 @@ python -m evaluation.instruct_tts /path/to/manifest.jsonl \
   --out /path/to/instruct-tts-report.json
 ```
 
-也可以在通用评分入口加 `--task instruct_tts --instruct-tts-protocol v1`。旧版入口继续使用原计分规则。
+也可以在通用评分入口加 `--task instruct_tts --instruct-tts-protocol v1`。旧版双输出入口保留原权重，OVRL 和 SQUIM-PESQ 也按固定量程计分。
