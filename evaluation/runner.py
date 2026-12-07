@@ -20,6 +20,7 @@ class PendingPartner(Exception):
 class Context:
     def __init__(self, rows, base, run, audio):
         self.base, self.run, self.audio = Path(base), Path(run), audio
+        self.rows = rows
         self.pairs = defaultdict(list)
         for row in rows:
             if row.get("pair_id") is not None:
@@ -65,6 +66,7 @@ def checked_audio(folder):
 
 
 def evaluate(rows, base, run, audio=None):
+    rows = list(rows)
     ctx = Context(rows, base, run, audio or AudioScorers())
     grouped = defaultdict(list)
     for case in rows:
@@ -79,6 +81,8 @@ def evaluate(rows, base, run, audio=None):
                 raise ValueError("Do not mix GT-backed and legacy basic TTS cases in one task")
             if all(paired):
                 module = "evaluation.tts.scoring"
+        if task == "instruct_tts" and ctx.audio.config.get("instruct_tts_protocol") == "v1":
+            module = "evaluation.instruct_tts.scoring"
         operator = importlib.import_module(module)
         scored, pending = [], []
         for case in cases:

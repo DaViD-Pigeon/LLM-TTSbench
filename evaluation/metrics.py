@@ -138,6 +138,11 @@ def component_means(task, rows):
             keys += (metric, f"gt_{metric}", f"{metric}_score")
     elif task == "tts" and any("overall_score" in row for row in rows):
         keys += ("gt_dnsmos_ovrl", "gt_squim_pesq", "accuracy_score", "dnsmos_score", "squim_pesq_score")
+    elif task == "instruct_tts" and any("deear_score" in row for row in rows):
+        keys = ("accuracy_score", "adherence_score", "deear_score", "score_arousal",
+                "score_prosody", "score_nature", "score_expressive")
+        for metric in ("dnsmos_bak", "nisqa_mos", "utmosv2"):
+            keys += (metric, f"gt_{metric}", f"{metric}_score")
     for key in keys:
         values = []
         for row in rows:

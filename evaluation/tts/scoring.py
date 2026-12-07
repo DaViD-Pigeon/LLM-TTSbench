@@ -17,10 +17,12 @@ PROTOCOL = PROTOCOL_V1
 
 
 class TTSScorer:
-    def __init__(self, audio):
+    def __init__(self, audio, *, protocol=None, task="tts", baseline_key="tts_gt_baseline"):
         self.audio = audio
         self.asr = SeedTTSASR(audio)
-        self.protocol = audio.config.get("tts_protocol", PROTOCOL_V1)
+        self.protocol = protocol or audio.config.get("tts_protocol", PROTOCOL_V1)
+        self.task = task
+        self.baseline_key = baseline_key
         if self.protocol not in (PROTOCOL_V1, PROTOCOL_V2):
             raise ValueError(f"Unknown basic TTS protocol: {self.protocol}")
 
@@ -37,13 +39,13 @@ class TTSScorer:
 
     @cached_property
     def baseline(self):
-        path = self.audio.path("tts_gt_baseline")
+        path = self.audio.path(self.baseline_key)
         rows = {}
         for line in path.read_text(encoding="utf-8").splitlines():
             if not line.strip():
                 continue
             row = json.loads(line)
-            if row["task"] != "tts":
+            if row["task"] != self.task:
                 continue
             ident = row["id"]
             if ident in rows:
@@ -59,7 +61,7 @@ class TTSScorer:
         if expected is not None and expected != digest:
             raise ValueError(f"Reference audio checksum mismatch: {ident}")
 
-        if "tts_gt_baseline" in self.audio.config:
+        if self.baseline_key in self.audio.config:
             record = self.baseline.get(ident)
             if record is None:
                 raise ScorerUnavailable(f"Missing archived GT scores for {ident}")

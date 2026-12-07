@@ -26,6 +26,7 @@ def main(fixed_task=None):
         "--tts-protocol", choices=("v1", "v2"),
         help="Basic TTS protocol (v2: BAK/NISQA/UTMOSv2; v1: OVRL/SQUIM-PESQ)",
     )
+    p.add_argument("--instruct-tts-protocol", choices=("v1",), help="Single-output, three-tier APS protocol")
     if fixed_task is None:
         p.add_argument("--task", choices=TASKS, action="append")
     args = p.parse_args()
@@ -34,9 +35,15 @@ def main(fixed_task=None):
         cfg["tts_gt_baseline"] = str(args.tts_gt_baseline.resolve())
     if args.tts_protocol is not None:
         cfg["tts_protocol"] = PROTOCOL_V2 if args.tts_protocol == "v2" else PROTOCOL_V1
+    if fixed_task == "instruct_tts" or args.instruct_tts_protocol is not None:
+        cfg["instruct_tts_protocol"] = "v1"
     rows = load_manifest(args.manifest, [fixed_task] if fixed_task else args.task)
     if fixed_task == "tts" and any(not row.get("reference", {}).get("audio") for row in rows):
         p.error("Every basic TTS record must provide reference.audio")
+    if cfg.get("instruct_tts_protocol") == "v1" and any(
+        row["task"] == "instruct_tts" and not row.get("reference", {}).get("audio") for row in rows
+    ):
+        p.error("Every InstructTTS v1 record must provide reference.audio")
     audio = AudioScorers(cfg, base=args.config.parent if args.config else ".")
     report = evaluate(rows, args.manifest.parent, args.run_dir, audio)
     report["manifest_sha256"] = hashlib.sha256(args.manifest.read_bytes()).hexdigest()
@@ -64,13 +71,18 @@ def main(fixed_task=None):
         "soundfile",
         "Pillow",
         "utmosv2",
+        "swift-f0",
     ):
         try:
             report["packages"][name] = version(name)
         except PackageNotFoundError:
             continue
     report["scoring_inputs"] = {}
-    for name in ("calibration", "instrument_library", "tts_gt_baseline", "tts_utmos_checkpoint", "svs_singmos_weights"):
+    for name in (
+        "calibration", "instrument_library", "tts_gt_baseline", "tts_utmos_checkpoint",
+        "svs_singmos_weights", "instruct_tts_controls", "instruct_tts_reviews",
+        "instruct_tts_gt_baseline", "instruct_deear_inference",
+    ):
         if name in cfg:
             asset = audio.base / cfg[name]
             if asset.is_file():
