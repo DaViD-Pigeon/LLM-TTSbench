@@ -108,6 +108,13 @@ def task_prompt(task, fields):
         elif not isinstance(value, str) or not value.strip():
             raise ValueError(f"Empty or invalid {key} for {task}")
         values[key] = value
+    if task == "svs":
+        from utils.voice_parts import VOICE_GENDERS, target_voice_gender
+        gender = target_voice_gender(fields)
+        values["voice_condition"] = ""
+        if gender is not None:
+            desc = VOICE_GENDERS[gender][1]
+            values["voice_condition"] = f" Use a {desc} throughout the phrase."
     template = Template((ROOT / area / f"{task}.txt").read_text(encoding="utf-8"))
     body = template.substitute(values)
     if area == "generation":

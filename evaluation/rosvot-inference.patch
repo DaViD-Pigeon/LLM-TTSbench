@@ -1,0 +1,28 @@
+diff --git a/inference/rosvot.py b/inference/rosvot.py
+index d98093f..d0508d1 100644
+--- a/inference/rosvot.py
++++ b/inference/rosvot.py
+@@ -250,3 +250,3 @@ class RosvotInfer:
+         # build models
+-        device = torch.device(f"cuda:{int(rank)}")
++        device = torch.device(f"cuda:{int(rank)}" if torch.cuda.is_available() else "cpu")
+         # build mel model
+@@ -277,3 +277,4 @@ class RosvotInfer:
+                     continue
+-                batch = move_to_cuda(batch, int(rank))
++                if device.type == "cuda":
++                    batch = move_to_cuda(batch, int(rank))
+                 bsz = batch['nsamples']
+@@ -375,2 +376,12 @@ class RosvotInfer:
+         word_durs = output['word_durs'] if 'word_durs' in output else None
++        # Copy the existing forward-pass outputs before MIDI tick quantization.
++        hop_time = self.hparams['hop_size'] / self.hparams['audio_sample_rate']
++        native_itv = boundary2Interval(note_bd_pred) if note_pred.size else []
++        assert len(native_itv) == len(note_pred)
++        events = [{"pitch": int(p), "onset": float(a * hop_time), "offset": float(b * hop_time)}
++                  for p, (a, b) in zip(note_pred, native_itv) if p and b > a]
++        evidence = {"notes": events, "step": hop_time, "rmvpe_hz": f0.tolist()}
++        path = Path(self.work_dir) / 'tracks' / (item_name + '.json')
++        path.parent.mkdir(parents=True, exist_ok=True)
++        path.write_text(json.dumps(evidence) + '\n')
+         if note_pred.shape == (0,):

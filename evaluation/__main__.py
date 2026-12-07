@@ -52,12 +52,15 @@ def main(fixed_task=None):
         "transformers",
         "torchmetrics",
         "onnxruntime",
+        "essentia",
         "librosa",
         "pyloudnorm",
         "audiobox-aesthetics",
         "funasr",
         "modelscope",
         "zhconv",
+        "s3prl",
+        "opencc-python-reimplemented",
         "soundfile",
         "Pillow",
         "utmosv2",
@@ -67,7 +70,7 @@ def main(fixed_task=None):
         except PackageNotFoundError:
             continue
     report["scoring_inputs"] = {}
-    for name in ("calibration", "instrument_library", "tts_gt_baseline", "tts_utmos_checkpoint"):
+    for name in ("calibration", "instrument_library", "tts_gt_baseline", "tts_utmos_checkpoint", "svs_singmos_weights"):
         if name in cfg:
             asset = audio.base / cfg[name]
             if asset.is_file():

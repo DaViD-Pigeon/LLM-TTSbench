@@ -41,6 +41,10 @@ python -m evaluation.tts cases.jsonl --run-dir runs/tts --config tts-scorers.jso
 
 基础 TTS 提供两条渲染路线。频谱路线使用 128 次 Griffin–Lim、动量 0.99 和固定相位种子。原生路线使用 Csound 的三共振峰 FOF 发声并关闭额外摩擦噪声。[渲染参数与复现命令](docs/basic-tts-scoring.md#渲染路线)
 
+## SVS 歌声合成评分
+
+每条 100 分，生成质量由 AudioBox CE 和 SingMOS-Pro 各计 25 分。遵循度按中英文歌词 CER 20 分、ROSVOT 旋律命中率 20 分、Essentia 男声或女声听感 10 分计。题单字段、模型配置和评分命令见[歌声合成评分说明](docs/svs-scoring.md)。
+
 ## 快速开始
 
 需要 Python 3.11 或以上。在虚拟环境安装核心依赖。运行需要音质或音频相似度评分的任务时，安装 `.[evaluation]` 并配置对应权重。

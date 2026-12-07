@@ -4,7 +4,7 @@ from evaluation.metrics import LANGUAGES, edit_counts, language, macro, unit
 from llm_ttsbench.audio import read_at_rate
 
 
-def score(case, wav, ctx):
+def _legacy_score(case, wav, ctx):
     fields, ref = case["input"], case["reference"]
     lang = language(fields["language"])
     if wav is None:
@@ -39,5 +39,34 @@ def score(case, wav, ctx):
     }
 
 
+def score(case, wav, ctx):
+    from utils.voice_parts import target_voice_gender
+
+    fields = case["input"]
+    target = target_voice_gender(fields)
+    if target is None:
+        return _legacy_score(case, wav, ctx)
+    from evaluation.rosvot import score_notes
+    from evaluation.singing import VOICE_GENDER_PROTOCOL, lyric_errors, reduce_svs
+    import numpy as np
+    lang = language(fields["language"])
+    wave = None if wav is None else read_at_rate(wav, RATE)
+    if wave is None or not np.any(wave):
+        return {"language": lang, "scoring_protocol": VOICE_GENDER_PROTOCOL, "quality_50": 0.0, "adherence_50": 0.0,
+                "score": 0.0, "components": dict.fromkeys(("ce","singmos","lyric_cer","raw_pitch_accuracy","voice_gender"),0.0)}
+    heard = ctx.audio.svs_transcript(wave, lang)
+    lyric = lyric_errors(fields["lyrics"], heard, lang)
+    f0 = pitch_track(wave)
+    pitch = score_notes(fields["notes"], ctx.audio.svs_rosvot.transcribe([wav])[0], len(wave))
+    timbre = ctx.audio.svs_voice_gender.predict(wave, f0)
+    quality = {"ce": ctx.audio.aesthetic(wav)["ce"], "singmos": ctx.audio.singmos(wave)}
+    return {**reduce_svs(quality, lyric, pitch, target, timbre["predicted"]), **quality,
+            "language": lang, "scoring_protocol": VOICE_GENDER_PROTOCOL, "transcript": heard, "lyric_cer": lyric["cer"],
+            "raw_pitch_accuracy": pitch["rpa"], "pitch_evidence": pitch, "lyric_evidence": lyric,
+            "target_voice_gender": target, "voice_evidence": timbre}
+
+
 def aggregate(rows):
+    if len({r.get("scoring_protocol", "legacy") for r in rows}) > 1:
+        raise ValueError("Separate historical SVS prompts from voice-conditioned SVS prompts")
     return macro(rows, "language", LANGUAGES)

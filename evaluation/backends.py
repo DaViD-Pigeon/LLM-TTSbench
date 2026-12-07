@@ -135,12 +135,27 @@ class AudioScorers:
     def aesthetic_predictor(self):
         from audiobox_aesthetics.infer import initialize_predictor
 
-        checkpoint = (
-            str(self.path("aesthetics_checkpoint"))
-            if "aesthetics_checkpoint" in self.config
-            else None
-        )
-        return initialize_predictor(ckpt=checkpoint)
+        if "aesthetics_checkpoint" not in self.config:
+            return initialize_predictor()
+        checkpoint = self.path("aesthetics_checkpoint")
+        if checkpoint.is_dir() or checkpoint.suffix == ".safetensors":
+            import torch
+            from audiobox_aesthetics.infer import AXES_NAME, AesMultiOutput, AesPredictor, Normalize
+            snapshot = checkpoint if checkpoint.is_dir() else checkpoint.parent
+            if not (snapshot / "config.json").is_file() or not (snapshot / "model.safetensors").is_file():
+                raise ScorerUnavailable(f"Expected an AudioBox Hugging Face snapshot in {snapshot}")
+            if checkpoint.is_file() and not checkpoint.samefile(snapshot / "model.safetensors"):
+                raise ValueError("Configured AudioBox file does not match the snapshot weights")
+
+            class LocalSnapshotPredictor(AesPredictor):
+                def setup_model(self):
+                    device = "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
+                    self.device = torch.device(device)
+                    self.model = AesMultiOutput.from_pretrained(str(snapshot), local_files_only=True).to(self.device).eval()
+                    self.target_transform = {axis: Normalize(**self.model.target_transform[axis]) for axis in AXES_NAME}
+
+            return LocalSnapshotPredictor(str(snapshot))
+        return initialize_predictor(ckpt=str(checkpoint))
 
     def aesthetic(self, path):
         import torch
@@ -149,6 +164,43 @@ class AudioScorers:
         row = self.aesthetic_predictor.forward([{"path": wave, "sample_rate": RATE}])[0]
         ce, pq = float(row["CE"]), float(row["PQ"])
         return {"ce": ce, "pq": pq, "aesthetic": (scale(ce, 1, 10) + scale(pq, 1, 10)) / 2}
+
+    @cached_property
+    def svs_rosvot(self):
+        from evaluation.rosvot import RosvotNotes
+
+        root = (self.path("svs_rosvot_repo") if "svs_rosvot_repo" in self.config
+                else Path(__file__).resolve().parents[1] / "weights" / "rosvot")
+        interpreter = root.parent / "rosvot-env" / "bin" / "python"
+        if "svs_rosvot_python" in self.config:
+            interpreter = self.path("svs_rosvot_python")
+        return RosvotNotes(root, interpreter if interpreter.is_file() else None)
+
+    @cached_property
+    def svs_voice_gender(self):
+        from evaluation.singing_gender import SingingGender
+
+        folder = (self.path("svs_gender_essentia") if "svs_gender_essentia" in self.config
+                  else Path(__file__).resolve().parents[1] / "weights" / "essentia-gender")
+        return SingingGender(folder)
+
+    @cached_property
+    def svs_mos_model(self):
+        from evaluation.singing_quality import load_model
+
+        return load_model(self.path("svs_singmos_repo"), self.path("svs_singmos_weights"),
+                          self.path("svs_singmos_cache"))
+
+    def svs_transcript(self, wave, lang):
+        from evaluation.singing import whisper_transcript
+        processor, model = self.whisper
+        return whisper_transcript(processor, model, wave, lang)
+
+    def singmos(self, wave):
+        import torch
+        with torch.inference_mode():
+            audio = torch.from_numpy(np.asarray(wave, dtype=np.float32))[None]
+            return float(self.svs_mos_model(audio, torch.tensor([audio.shape[-1]])).item())
 
     @cached_property
     def instrument_dictionary(self):

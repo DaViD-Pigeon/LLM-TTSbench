@@ -126,7 +126,7 @@ def component_means(task, rows):
         "tta": ("clap_cosine", "aesthetic", "ce", "pq"),
         "text_to_music": ("clap_cosine", "aesthetic", "ce", "pq"),
         "score_to_instrument": ("instrument_note.f1", "pitch_onset.f1", "aesthetic", "ce", "pq"),
-        "svs": ("lyric_cer", "note.f1", "ffe", "aesthetic", "ce", "pq"),
+        "svs": ("quality_50", "adherence_50", "lyric_cer", "raw_pitch_accuracy", "components.voice_gender", "components.voice_part", "ce", "singmos", "note.f1", "ffe", "aesthetic", "pq"),
         "sed": ("f1",),
         "music_transcription": ("f1",),
     }
