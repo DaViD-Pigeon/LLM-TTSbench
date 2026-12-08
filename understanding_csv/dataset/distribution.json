@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
   "case_count": 318,
-  "bundled_audio_count": 312,
-  "omitted_audio_count": 6,
+  "bundled_audio_count": 318,
+  "omitted_audio_count": 0,
   "full_manifest": "cases.jsonl",
   "full_manifest_sha256": "4b6f733c53d229d2405718282da4a40d63ced6b9cdf050065df99be553d5a638",
   "bundled_manifest": "bundled_cases.jsonl",
-  "bundled_manifest_sha256": "6aa59d06816c2a6823ea905d62168dfb645298d280ff15ece73641f3b7acbfee",
+  "bundled_manifest_sha256": "4b6f733c53d229d2405718282da4a40d63ced6b9cdf050065df99be553d5a638",
   "bundled_audio_counts_by_task": {
     "asr": 50,
     "speech_qa": 68,
     "event_classification": 50,
-    "event_detection": 44,
+    "event_detection": 50,
     "audio_qa": 50,
     "music_transcription": 50
   },
@@ -20,23 +20,21 @@
     "aishell1_test": 22,
     "slurp_real": 68,
     "fsd50k_eval": 50,
-    "desed_strong": 44,
+    "desed_strong": 50,
     "clotho_aqa": 43,
     "spoken_audio_qa": 7,
     "urmp": 50
   },
   "speech_qa_complete_pairs": 34,
-  "omitted_audio_reason": "Source audio redistribution terms unverified",
-  "omitted_audio_case_ids": [
+  "omitted_audio_case_ids": [],
+  "bundled_unverified_audio_count": 56,
+  "bundled_unverified_audio_case_ids": [
     "EVENT_DETECTION-003",
     "EVENT_DETECTION-006",
     "EVENT_DETECTION-027",
     "EVENT_DETECTION-064",
     "EVENT_DETECTION-065",
-    "EVENT_DETECTION-066"
-  ],
-  "bundled_unverified_audio_count": 50,
-  "bundled_unverified_audio_case_ids": [
+    "EVENT_DETECTION-066",
     "MUSIC_TRANSCRIPTION_URMP-001",
     "MUSIC_TRANSCRIPTION_URMP-002",
     "MUSIC_TRANSCRIPTION_URMP-003",

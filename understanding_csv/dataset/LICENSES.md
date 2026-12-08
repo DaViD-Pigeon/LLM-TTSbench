@@ -18,5 +18,6 @@ CC Sampling+ 1.0 are also subject to its terms for noncommercial distribution of
 whole copies. Preserve the original credit, license link, and modification
 notice with each distributed recording. [Sampling+ 1.0 terms](https://creativecommons.org/licenses/sampling+/1.0/)
 
-[distribution.json](distribution.json) identifies the six DESED entries released
-as metadata and the 50 bundled URMP WAVs with source terms pending confirmation.
+[distribution.json](distribution.json) identifies the six DESED and 50 URMP WAVs
+bundled with source redistribution terms pending confirmation. Their manifest
+records retain the `unverified` status and original source attribution.
