@@ -48,6 +48,10 @@
 
 报告的 `review_queue` 每行包含 `id`、`candidate_sha256` 和 `control_sha256`。听审后将这三个字段连同 `tier` 和 `reason` 写入 JSONL，通过 `instruct_tts_reviews` 读入。有效档位是 `full`、`partial` 和 `none`。三项标识都匹配才采用听审结果。干声题以没有明显空间尾声为完全符合，略超出轻微房间反射为部分符合，明显空间尾声为完全不符合。听审混响时只评价该属性。
 
+## 补实验用的评分器版本
+
+ASR、DNSMOS、NISQA、UTMOSv2 沿用[基础 TTS 的固定配置](basic-tts-scoring.md#补实验用的评分器版本)。APS 的音高测量使用 `swift-f0==0.3.0`，ECAPA 权重修订为 `db1222153bd60337e900be22add7af180452adc0`。DeEAR 的源码和权重修订见下方运行配置。需要单条听审时，仓库适配器使用 Ark 模型 `doubao-seed-2-1-lite-260915`；检查任务报告中的 `review_queue`，复用结果前核对其 WAV 和规则哈希。[听审实现](../evaluation/instruct_tts/review.py)
+
 ## 运行
 
 安装基础 TTS v2 的依赖和权重，再安装 `.[instruct-tts]`。ECAPA 使用 [JaesungHuh 官方实现](https://github.com/JaesungHuh/voice-gender-classifier/blob/main/model.py) 的 `model.py` 与 [Hugging Face checkpoint](https://huggingface.co/JaesungHuh/voice-gender-classifier/tree/db1222153bd60337e900be22add7af180452adc0) 的 `model.safetensors`，两份文件放在同一目录。评分器验证文件哈希。

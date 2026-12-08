@@ -1,5 +1,16 @@
 # 基础 TTS 评分与渲染
 
+## 补实验用的评分器版本
+
+| 项目 | 已记录的配置 |
+| --- | --- |
+| ASR | 英文 `openai/whisper-large-v3` 修订 `06f233fe06e710322aca913c1bc4249a0d71fce1`；中文 FunASR `paraformer-zh` 修订 `911f10d0fa17c0240c297d41aeb5a0d8c8ec30d8`。输入 16 kHz 单声道。 |
+| DNSMOS | P.835 非个性化 BAK，批次使用 TorchMetrics 1.8.2。 |
+| NISQA | 多维 NISQA v2.0，权重修订 `fe84f0f252abec382b24367d5b22498a7ce34dbb`。 |
+| UTMOSv2 | 源码 `cc2700db57bb83ee13dc31ebe1b868c254e15d09`，权重修订 `506474f2b33dc77c234d668cc419be1861899cad`，`fusion_stage3` fold 0、一次采样、种子 42。 |
+
+按当前固定量程复算用 `--tts-protocol v2`，报告名为 `tts-fixed-50-15-15-20-v4`。其余命令和路径见[实验交接指南](experiment-guide.md)。
+
 ## 新版 Overall
 
 协议 `tts-fixed-50-15-15-20-v4` 使用冻结的 50 条样本，中英文各 25 条。令 `E` 为英文 WER 或中文 CER。DNSMOS-BAK、NISQA MOS 和 UTMOSv2 均使用固定量程 [0, 5]，逐项计算 `q_m = clip(m/5, 0, 1)`。报告保留模型输出的原始指标。GT 音频单独测量，作为对照。

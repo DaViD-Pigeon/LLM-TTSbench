@@ -9,6 +9,8 @@
 | MusicGen | MuQ-MuLan 音文余弦、AnyAudio-Judge 逐项 yes 概率、AudioBox PQ/CE | `AudioScorers.muq.cosine`、`audio_judge.probabilities`、`aesthetic` |
 | 环境声 TTA | PAM、LAION-CLAP 音文余弦、AnyAudio-Judge 逐项 yes 概率、AudioBox PQ | `AudioScorers.pam.score`、`clap`、`audio_judge.probabilities`、`aesthetic` |
 
+各任务的整批计分入口和版本见[交接指南](experiment-guide.md#各任务评分入口)。其中环境声与给谱器乐的历史表使用专门的汇总公式。[TTA 复算](tta-scoring.md) · [给谱器乐复算](instrument-scoring.md)
+
 ## 单独测量一段音频
 
 ```python

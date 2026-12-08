@@ -22,6 +22,8 @@
 
 ## 安装和配置
 
+批次使用 Whisper large-v3 修订 `06f233fe06e710322aca913c1bc4249a0d71fce1` 计算两种语言的歌词 CER，Essentia 版本为 `2.1b6.dev1389`，分类器为 `gender-discogs-effnet-1`。音质评分使用本地 [AudioBox 快照](https://huggingface.co/facebook/audiobox-aesthetics/tree/9b1dd8e5df9af7216e836a98974fe3b82c56ded6)。其余三个评分器的源码、模型和文件名见下方配置说明。
+
 安装 `python -m pip install -e '.[evaluation,svs]'`。将模型路径写入 `scorers.json`，相对路径以配置文件所在目录为准。以下示例假定配置文件位于项目根目录。
 
 ```json
