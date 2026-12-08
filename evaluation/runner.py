@@ -12,6 +12,7 @@ from evaluation.tts import PROTOCOL_LEGACY, PROTOCOL_V2, resolve_protocol
 from llm_ttsbench.chat import model_text
 from prompts import GENERATION, UNDERSTANDING, direction
 from utils.manifest import input_signature
+from utils.run_archive import case_id, component, sha256
 
 
 class PendingPartner(Exception):
@@ -19,13 +20,35 @@ class PendingPartner(Exception):
 
 
 class Context:
-    def __init__(self, rows, base, run, audio):
+    def __init__(self, rows, base, run, audio, archive=None):
+        self.archive = archive
         self.base, self.run, self.audio = Path(base), Path(run), audio
         self.rows = rows
         self.pairs = defaultdict(list)
         for row in rows:
             if row.get("pair_id") is not None:
                 self.pairs[(row["task"], row["pair_id"])].append(row)
+
+    def folder(self, case):
+        return self.archive.folder(case) if self.archive else self.run / case["task"] / case["id"]
+
+    def response(self, case):
+        folder = self.folder(case)
+        path = folder / "response.json"
+        if not path.is_file():
+            return {"status": "missing"}
+        meta = json.loads(path.read_text())
+        if self.archive:
+            self.archive.check_receipt(case, meta)
+        if meta["status"] in {"ok", "invalid_output"} and meta["input_sha256"] != input_signature(case):
+            raise ValueError(f"Manifest input differs from the recorded request: {folder}")
+        return meta
+
+    def candidate_audio(self, case, meta):
+        folder = self.folder(case)
+        if self.archive and sha256(folder / component(meta["source_file"])) != meta["source_sha256"]:
+            raise ValueError(f"Archived source checksum mismatch: {folder}")
+        return checked_audio(folder)
 
     def partner_wav(self, case):
         members = self.pairs[(case["task"], case["pair_id"])]
@@ -42,19 +65,13 @@ class Context:
                 "Paired controls require the same language/text/attribute and opposite directions"
             )
         other = a if b["id"] == case["id"] else b
-        folder = self.run / other["task"] / other["id"]
-        receipt = folder / "response.json"
-        if not receipt.exists():
-            raise PendingPartner(other["id"])
-        record = json.loads(receipt.read_text())
+        record = self.response(other)
         status = record["status"]
-        if status in {"ok", "invalid_output"} and record["input_sha256"] != input_signature(other):
-            raise ValueError(f"Manifest input differs from the paired request: {folder}")
         if status == "invalid_output":
             return None
         if status != "ok":
             raise PendingPartner(other["id"])
-        return checked_audio(folder)
+        return self.candidate_audio(other, record)
 
 
 def checked_audio(folder):
@@ -66,9 +83,9 @@ def checked_audio(folder):
     return path
 
 
-def evaluate(rows, base, run, audio=None):
+def evaluate(rows, base, run, audio=None, *, archive=None):
     rows = list(rows)
-    ctx = Context(rows, base, run, audio or AudioScorers())
+    ctx = Context(rows, base, run, audio or AudioScorers(), archive)
     grouped = defaultdict(list)
     for case in rows:
         grouped[case["task"]].append(case)
@@ -80,19 +97,20 @@ def evaluate(rows, base, run, audio=None):
             protocol = resolve_protocol(ctx.audio.config.get("tts_protocol", PROTOCOL_V2))
             if protocol != PROTOCOL_LEGACY:
                 module = "evaluation.tts.scoring"
-        if task == "instruct_tts" and ctx.audio.config.get("instruct_tts_protocol") == "v1":
+        if task == "instruct_tts" and (ctx.audio.config.get("instruct_tts_protocol") == "v1" or
+                all("gt_audio" in c and "metric" in c.get("rubric", {}) for c in cases)):
             module = "evaluation.instruct_tts.scoring"
         operator = importlib.import_module(module)
         scored, pending = [], []
         for case in cases:
-            folder = Path(run) / task / case["id"]
-            receipt = folder / "response.json"
-            meta = json.loads(receipt.read_text()) if receipt.is_file() else {"status": "missing"}
+            folder = ctx.folder(case)
+            meta = ctx.response(case)
             status = meta["status"]
-            if status in {"ok", "invalid_output"} and meta["input_sha256"] != input_signature(case):
-                raise ValueError(f"Manifest input differs from the recorded request: {folder}")
+            identity = {"id": case["id"]}
+            if archive:
+                identity["case_id"] = case_id(case)
             if status not in {"ok", "invalid_output"}:
-                pending.append({"id": case["id"], "status": status})
+                pending.append({**identity, "status": status})
                 continue
             if meta.get("requested_model"):
                 models.add(meta["requested_model"])
@@ -107,7 +125,7 @@ def evaluate(rows, base, run, audio=None):
                     raise ValueError(f"Archived request checksum mismatch: {folder}")
             try:
                 if task in GENERATION:
-                    content = checked_audio(folder) if status == "ok" else None
+                    content = ctx.candidate_audio(case, meta) if status == "ok" else None
                 else:
                     content = ""
                     if status == "ok":
@@ -116,19 +134,19 @@ def evaluate(rows, base, run, audio=None):
                             raise ValueError(f"Saved answer checksum mismatch: {folder}")
                         content = model_text(raw.decode("utf-8"))
             except FileNotFoundError as exc:
-                pending.append({"id": case["id"], "status": "missing_artifact", "error": str(exc)})
+                pending.append({**identity, "status": "missing_artifact", "error": str(exc)})
                 continue
             try:
                 metrics = operator.score(case, content, ctx)
             except PendingPartner as exc:
-                pending.append({"id": case["id"], "status": "missing_partner", "partner": str(exc)})
+                pending.append({**identity, "status": "missing_partner", "partner": str(exc)})
                 continue
             except (ScorerUnavailable, FileNotFoundError, ImportError) as exc:
                 pending.append(
-                    {"id": case["id"], "status": "scorer_unavailable", "error": str(exc)}
+                    {**identity, "status": "scorer_unavailable", "error": str(exc)}
                 )
                 continue
-            scored.append({"id": case["id"], "status": status, **metrics})
+            scored.append({**identity, "status": status, **metrics})
         summary = operator.aggregate(scored) if scored else {"score": None}
         if pending:
             summary["score"] = None
@@ -146,8 +164,9 @@ def evaluate(rows, base, run, audio=None):
 
     gen, understanding = family(GENERATION), family(UNDERSTANDING)
     return {
+        **({"archive_model": archive.model, "renderer": archive.renderer} if archive else {}),
         "protocol": "spectrogram-programs-12-v1",
-        "model": next(iter(models), None),
+        "model": next(iter(models), archive.model if archive else None),
         "understanding_input": next(iter(modes), None),
         "generation": gen,
         "understanding": understanding,

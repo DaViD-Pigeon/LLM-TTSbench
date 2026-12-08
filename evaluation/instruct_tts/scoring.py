@@ -1,7 +1,6 @@
 """30 word accuracy + 20 APS + 35 quality + 15 expressiveness."""
 
 from functools import cached_property
-import json
 
 import soundfile as sf
 
@@ -10,12 +9,10 @@ from evaluation.instruct_tts import PROTOCOL
 from evaluation.instruct_tts import deear
 from evaluation.instruct_tts.controls import APSScorer, ATTRIBUTES, TIERS, attribute
 from evaluation.metrics import LANGUAGES, language, macro, mean, scale, unit
-from evaluation.runner import checked_audio
 from evaluation.tts import PROTOCOL_V2
 from evaluation.tts.asr import text_error_rate
 from evaluation.tts.overall_score import MOS_RANGE, accuracy
 from evaluation.tts.scoring import TTSScorer
-from utils.manifest import input_signature
 
 QUALITY_WEIGHTS = {"dnsmos_bak": 10, "nisqa_mos": 10, "utmosv2": 15}
 COMPONENTS = (
@@ -62,16 +59,11 @@ class InstructTTSScorer:
         for case in self.ctx.rows:
             if case["task"] != "instruct_tts":
                 continue
-            folder = self.ctx.run / "instruct_tts" / case["id"]
             try:
-                meta = json.loads((folder / "response.json").read_text())
+                meta = self.ctx.response(case)
                 if meta["status"] != "ok":
                     continue
-                if meta["input_sha256"] != input_signature(case):
-                    raise ValueError(
-                        f"Manifest input differs from the DeEAR request: {folder}"
-                    )
-                paths.append(checked_audio(folder).resolve())
+                paths.append(self.ctx.candidate_audio(case, meta).resolve())
             except FileNotFoundError:
                 continue
         return deear.predict(self.audio, paths) if paths else {}

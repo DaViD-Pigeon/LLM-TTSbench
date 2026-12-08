@@ -31,6 +31,7 @@ spectro-calibrate = "evaluation.calibrate:main"
 include = ["llm_ttsbench", "prompts", "model_clients", "evaluation", "evaluation.*", "utils"]
 
 [tool.setuptools.package-data]
+utils = ["tta_case_ids.json"]
 evaluation = ["rosvot-inference.patch"]
 prompts = ["generation/*.txt", "understanding/*.txt"]
 llm_ttsbench = ["cases.json"]

@@ -1,33 +1,79 @@
-"""Portable JSONL manifests; private scoring fields never enter prompt construction."""
-
+"""Load runtime manifests and the six published Code2Audio generation manifests."""
+from functools import lru_cache
 import hashlib
 import json
+from pathlib import Path, PurePosixPath
 import re
-from pathlib import Path
 
 from prompts import direction
+from utils.run_archive import INTERNAL_TASK, case_id, component
 
 
-def load_manifest(path, tasks=None):
+@lru_cache(maxsize=1)
+def _tta_ids():
+    return json.loads(Path(__file__).with_name("tta_case_ids.json").read_text())
+
+
+def _release_row(row, path):
+    if "task" in row:
+        if row["task"] == "tta" and row.get("id") in _tta_ids():
+            reference = row.get("reference", {})
+            if path.parent.name == "manifests" and reference.get("audio", "").startswith("audio/"):
+                reference = {**reference, "audio": "tta/" + reference["audio"]}
+            return {**row, "case_id": _tta_ids()[row["id"]], "reference": reference}
+        return row
+    audio = PurePosixPath(row["gt_audio"])
+    if len(audio.parts) != 3 or audio.parts[1] != "gt_wavs" or audio.suffix != ".wav":
+        raise ValueError("Expected <task>/gt_wavs/<split>#<group>#<number>.wav")
+    name = audio.parts[0]
+    task = INTERNAL_TASK[name]
+    match = re.fullmatch(r"(public|private)#([A-Za-z0-9_-]+)#([0-9]{3})", audio.stem)
+    if not match or row.get("split", match[1]) != match[1]:
+        raise ValueError(f"Invalid release case name: {audio.name}")
+    split, group, _ = match.groups()
+    reference = {"audio": str(audio.relative_to(name)) if path.parent.name == name else str(audio)}
+    if task == "tts":
+        fields = {"text": row["text"], "language": group}
+    elif task == "instruct_tts":
+        fields = {key: row[key] for key in ("language", "text", "instruction")}
+        fields["attribute"] = row["rubric"]["attribute"]
+        reference["control"] = row["rubric"]
+    elif task == "svs":
+        fields = {key: row[key] for key in ("language", "lyrics", "notes", "duration_s", "voice_gender")}
+    elif task == "score_to_instrument":
+        fields = {key: row[key] for key in ("notes", "duration_s")}
+        reference["polyphony"] = row["polyphony"]
+    elif task == "text_to_music":
+        fields = {key: row[key] for key in ("description", "duration_s")}
+    else:
+        raise ValueError(f"Unexpected flat task: {name}")
+    return {**row, "id": row.get("id", audio.stem), "case_id": audio.stem, "task": task,
+            "split": split, "input": fields, "reference": reference}
+
+
+def load_manifest(path, tasks=None, *, selected_case=None):
     path = Path(path)
-    seen, rows = set(), []
+    tasks = {INTERNAL_TASK.get(t, t) for t in tasks} if tasks else None
+    seen, folders, rows = set(), set(), []
     for index, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip():
             continue
         try:
-            row = json.loads(line)
-            task, ident = row["task"], row["id"]
+            row = _release_row(json.loads(line), path)
+            task, ident = row["task"], component(row["id"])
             direction(task)
-            if not isinstance(ident, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", ident):
-                raise ValueError("id must be a safe case identifier")
             if not isinstance(row["input"], dict) or not isinstance(row.get("reference", {}), dict):
                 raise TypeError("input and reference must be JSON objects")
-            if (task, ident) in seen:
-                raise ValueError("duplicate (task, id)")
+            if task == "tta" and "rubric" in row and not isinstance(row["rubric"], dict):
+                raise TypeError("rubric must be a JSON object")
+            folder = (task, case_id(row).casefold())
+            if (task, ident) in seen or folder in folders:
+                raise ValueError("duplicate task/case identifier or archive path")
             seen.add((task, ident))
+            folders.add(folder)
         except (KeyError, TypeError, ValueError) as exc:
             raise ValueError(f"{path}:{index}: {exc}") from exc
-        if not tasks or task in tasks:
+        if (not tasks or task in tasks) and (selected_case is None or selected_case in (ident, case_id(row))):
             rows.append(row)
     if not rows:
         raise ValueError("No cases selected")
