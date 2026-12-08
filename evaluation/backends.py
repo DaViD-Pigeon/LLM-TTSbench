@@ -93,6 +93,12 @@ class AudioScorers:
         return TTSScorer(self)
 
     @cached_property
+    def music(self):
+        from evaluation.music_scoring import MusicScorer
+
+        return MusicScorer(self)
+
+    @cached_property
     def muq(self):
         from evaluation.muq import MuQSimilarity
 

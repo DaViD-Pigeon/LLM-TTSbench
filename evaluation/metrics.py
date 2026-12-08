@@ -143,6 +143,9 @@ def component_means(task, rows):
                 "score_prosody", "score_nature", "score_expressive")
         for metric in ("dnsmos_bak", "nisqa_mos", "utmosv2"):
             keys += (metric, f"{metric}_score")
+    if task == "text_to_music" and any("muq_cosine" in row for row in rows):
+        keys = ("muq_cosine", "quality_50", "adherence_50", "checklist_30", "ce", "pq",
+                "components.muq", "components.no_vocal", "components.instruments", "components.style")
     for key in keys:
         values = []
         for row in rows:

@@ -35,3 +35,5 @@ probabilities = audio.audio_judge.probabilities("candidate.wav", [
 - PAM 环境安装 `pip install -e ".[evaluation,pam]"`，还需要官方 `PAM` 包及其依赖、CLAP 2023 权重和 GPT-2 tokenizer。把源码根目录加入 `PYTHONPATH`，把权重路径配置为 `pam_checkpoint`。LAION-CLAP 的配置项为 `clap`，AudioBox 使用 `aesthetics_checkpoint`。[PAM 源码](https://github.com/soham97/PAM)
 - 给谱器乐在 YourMT3+ 的独立 Python 环境中运行 `python -I evaluation/yourmt3_worker.py --help`。所需输入为含 `id`、`audio` 和 `audio_sha256` 的 JSON 数组、包含 `model_helper.py` 和 `amt/src` 的源码目录，以及含 `logs/2024/<experiment>/checkpoints/last.ckpt` 的模型目录。将输出目录传给 `instrument_predictions`，`instrument_backend` 取 worker 中的 `MODEL`。同一份转录可计算三项谱面测量。
 - InstructTTS 的 `listen(case, wav, api_key=...)` 使用 FFmpeg 转换音频并显式调用远端听审服务，返回带音频与规则哈希的 APS 记录。它接受评分侧的 `input`、`reference.control` 和 `id`。可将记录保存为 JSONL 并通过 `instruct_tts_reviews` 复用。
+
+MusicGen 满分 100 分，音质 PQ/CE 各占 30/20 分，MuQ 占 20 分，无人声、乐器种类、风格三项各占 5/15/10 分。[计分与离线测量格式](music-scoring.md)
