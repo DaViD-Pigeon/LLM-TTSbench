@@ -13,10 +13,10 @@
 | 声事件分类 `event_classification` | 50 | 50 | 候选类别中的一个标签 |
 | 声事件检测 `event_detection` | 50 | 44 | 事件标签、起止时间，可返回空列表 |
 | 声学场景问答 `audio_qa` | 50 | 50 | 是非、单词短答或录音内选择题的选项字母 |
-| 音乐转录 `music_transcription` | 50 | 0 | MIDI 音高、起止时间、声部 |
-| **合计** | **318** | **262** | |
+| 音乐转录 `music_transcription` | 50 | 50 | MIDI 音高、起止时间、声部 |
+| **合计** | **318** | **312** | |
 
-`dataset/cases.jsonl` 为完整定稿清单，包含任务、相对 WAV 路径、校验和、可公开题面和 `gt` 评分真值。`dataset/bundled_cases.jsonl` 可直接用于随附 WAV 的渲染和调用。56 条未随附的录音包括 6 条 DESED 和 50 条 URMP，可按清单中的来源和校验和补齐。 [数据卡](dataset/README.md) · [A/B 配对索引](dataset/speech_qa_pairs.csv) · [音频发布清单](dataset/distribution.json)
+`dataset/cases.jsonl` 为完整定稿清单，包含任务、相对 WAV 路径、校验和、可公开题面和 `gt` 评分真值。`dataset/bundled_cases.jsonl` 可直接用于随附 WAV 的渲染和调用。随附的 50 条 URMP 录音保留原有来源记录，公开再分发许可待核实。6 条未随附的 DESED 录音可按清单中的来源和校验和补齐。 [数据卡](dataset/README.md) · [A/B 配对索引](dataset/speech_qa_pairs.csv) · [音频发布清单](dataset/distribution.json)
 
 ## 架构
 
