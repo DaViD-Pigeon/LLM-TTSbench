@@ -1,12 +1,87 @@
-# 音频理解评测
+# LLM-TTSbench 音频理解评测
 
-六项理解任务使用同一套音频编码流程。输入为 16 kHz 单声道 PCM16 WAV。编码器用 1,024 点 Hann 窗与 4 ms 帧移计算单边 STFT，在频率和时间上平均功率，再转换成以满幅正弦为参照的整数 dB。无表头 CSV 的 64 行按频率从低到高排列，列每 40 ms 向前推进，数值范围为 −80 至 0 dB。Prompt 解释转换过程、坐标和任务输出格式。 [编码源文件](scripts/render_pilot_spectrograms.py) · [Prompt 源文件](scripts/build_model_requests.py)
+理解任务从录音提取声学信息，把 WAV 编码为按频率和时间排列的整数 dB 矩阵。模型根据频谱、转换说明和题目返回 JSON。评分脚本读取存档回复和测试清单中的真值，可离线复算分数。
 
-定稿包含 318 条用例，语音问答的 68 段录音按 34 个 A/B 组保存。数据卡列出随仓库提供的 WAV 和来源。 [数据卡](dataset/README.md) · [用例清单](dataset/cases.jsonl) · [发布音频清单](dataset/bundled_cases.jsonl) · [配对索引](dataset/speech_qa_pairs.csv)
+## 任务与测试集
 
-## 从 WAV 到模型请求
+定稿包含 318 条用例。测试集按任务组织，语音内容问答按 34 个 A/B 组存放 68 段录音。同组题干和选项一致，两段录音对应不同的正确选项。
 
-在仓库根目录进入本目录并安装依赖。命令为随附录音生成频谱和请求，调用示例选取一条英文语音转写。可重复使用 `--case-id` 选择多条。
+| 任务 | 用例 | 随附 WAV | 模型答案 |
+| --- | ---: | ---: | --- |
+| 语音转写 `asr` | 50 | 50 | 原语言逐字转写 |
+| 语音内容问答 `speech_qa` | 68 | 68 | 选项字母 |
+| 声事件分类 `event_classification` | 50 | 50 | 候选类别中的一个标签 |
+| 声事件检测 `event_detection` | 50 | 44 | 事件标签、起止时间，可返回空列表 |
+| 声学场景问答 `audio_qa` | 50 | 50 | 是非、单词短答或录音内选择题的选项字母 |
+| 音乐转录 `music_transcription` | 50 | 0 | MIDI 音高、起止时间、声部 |
+| **合计** | **318** | **262** | |
+
+`dataset/cases.jsonl` 为完整定稿清单，包含任务、相对 WAV 路径、校验和、可公开题面和 `gt` 评分真值。`dataset/bundled_cases.jsonl` 可直接用于随附 WAV 的渲染和调用。56 条未随附的录音包括 6 条 DESED 和 50 条 URMP，可按清单中的来源和校验和补齐。 [数据卡](dataset/README.md) · [A/B 配对索引](dataset/speech_qa_pairs.csv) · [音频发布清单](dataset/distribution.json)
+
+## 架构
+
+| 模块 | 职责 |
+| --- | --- |
+| [`render_pilot_spectrograms.py`](scripts/render_pilot_spectrograms.py) | 校验 WAV 格式和 SHA-256，导出整数 CSV、灰度 PNG 与频谱坐标。 |
+| [`build_model_requests.py`](scripts/build_model_requests.py) | 根据任务组装系统消息、频谱说明、题目和输出格式。评分真值留在清单中。 |
+| [`prepare_nuwa_jobs.py`](scripts/prepare_nuwa_jobs.py) | 按用例筛选请求，填写模型、凭据槽位、推理选项和输出 token 上限。 |
+| [`run_nuwa_pilot.py`](scripts/run_nuwa_pilot.py) | 调用 NUWA 的 Chat Completions 接口，保存响应、用量和状态，支持按请求摘要断点续跑。 |
+| [`score_prompt_pilot.py`](scripts/score_prompt_pilot.py) | 校验 JSON 答案，读取真值，输出逐条和分任务指标。 |
+
+数据流从 JSONL 题单开始。编码器读取 WAV，生成频谱文件及其索引。请求构造器把模型可见的题面和频谱写入待调用清单。调用完成后，结果 JSONL 可用于离线评分。全语音问答的情境、题目和选项随录音输入。
+
+## 频谱编码与 Prompt
+
+编码器读取 16 kHz 单声道 PCM16 WAV。对边界补零后，用 1,024 点 Hann 窗与 64 样本帧移计算单边 STFT，得到 513 个非负频率格。文本模式每 8 个频率格和 10 帧平均功率，再以满幅正弦为参照转为 dB，裁到 −80 至 0 dB 并取整。末频带包含 8 kHz，末时间块使用剩余帧。
+
+CSV 共 64 行，频率由低到高，行起点相隔 125 Hz，列起点相隔 40 ms。例如，零起始索引 `matrix[4][25]` 对应约 500–625 Hz 和 1.000–1.040 秒。图像模式发送原始分辨率灰度 PNG，纵向由下往上每格 15.625 Hz，横向每帧 4 ms。
+
+`--prompt-style transform` 随请求提供编码流程、坐标、dB 范围与任务的 JSON 输出格式。`explained` 另附读谱提示。`minimal` 只有基础输入说明和任务要求，`axes` 加入坐标说明。`timing` 增加时序要求，用于只包含声事件检测或音乐转录的题单。 [Prompt 源文件](scripts/build_model_requests.py)
+
+## 脚本入口
+
+以下命令从 `understanding_csv/` 运行。
+
+| 命令 | 用途 |
+| --- | --- |
+| `python scripts/render_pilot_spectrograms.py --cases <manifest> --audio-root <dir> --out <dir>` | 生成频谱和产物清单。 |
+| `python scripts/build_model_requests.py --cases <manifest> --artifacts <jsonl> --representation text --prompt-style transform --out <jsonl>` | 离线组装 Prompt。用 `--representation image` 可切换为 PNG 输入。 |
+| `python scripts/prepare_nuwa_jobs.py --requests <jsonl> --model <id> --case-id <id> --out <jsonl>` | 把模型配置写入调用清单。`--case-id` 可重复使用，省略时使用全部请求。 |
+| `python scripts/run_nuwa_pilot.py --jobs <jsonl> --out <jsonl>` | 发起推理并归档结果。 |
+| `python scripts/score_prompt_pilot.py --cases <manifest> --results <jsonl> --out <dir>` | 对存档结果评分。`--results` 可传多份用例互不冲突的结果。 |
+
+## 理解结果目录
+
+下列目录与文件名对应快速开始中的参数。频谱文件名包含用例 ID 和内容哈希前 16 位。
+
+```text
+rendered/
+  artifacts.jsonl
+  text/<case_id>-<hash>.csv
+  png/<case_id>-<hash>.png
+runs/
+  requests.jsonl
+  jobs.jsonl
+  results.jsonl
+  scores/
+    case_scores.jsonl
+    summary.json
+```
+
+| 文件 | 记录内容 |
+| --- | --- |
+| `artifacts.jsonl` | 每条 WAV 的编码版本、时长、矩阵形状、坐标、产物路径和校验和。 |
+| `requests.jsonl` | 提交前可预览的系统消息、用户消息、表示与 Prompt 版本。 |
+| `jobs.jsonl` | 所选请求及模型 ID、凭据槽位和输出上限。 |
+| `results.jsonl` | 请求摘要、HTTP 状态、网关模型 ID、答案、结束原因、用量以及保留的响应内容。 |
+| `scores/case_scores.jsonl` | 每个用例的格式校验状态与任务指标。 |
+| `scores/summary.json` | 按模型、表示、Prompt 风格和任务聚合的指标，以及未运行的用例 ID。 |
+
+续跑时，已有同一请求摘要的结果会被跳过，错误记录也保留。重试可另存结果文件。评分时，同一模型、表示、Prompt 风格和用例保留一条最终响应。
+
+## 快速开始
+
+在支持 POSIX 的环境中，从仓库根目录进入本目录。先离线生成随附录音的频谱与 Prompt，再选一条英文转写用例检查调用和评分链路。
 
 ```bash
 cd understanding_csv
@@ -23,7 +98,7 @@ python scripts/prepare_nuwa_jobs.py \
   --out runs/jobs.jsonl
 ```
 
-`runs/jobs.jsonl` 中的 `system_text` 和 `user_text` 是提交的消息。运行脚本时在终端按提示输入两行 NUWA 凭据，输入会隐藏。无交互环境通过 `NUWA_API_KEY_1`、`NUWA_API_KEY_2` 注入凭据。 `--key-slot` 对应所用凭据编号。 [调用源文件](scripts/run_nuwa_pilot.py)
+`runs/jobs.jsonl` 中的 `system_text` 和 `user_text` 是本例实际提交的消息。启动调用时，终端按提示读取两行隐藏输入。无交互运行通过 `NUWA_API_KEY_1` 和 `NUWA_API_KEY_2` 注入凭据，`--key-slot` 选择对应槽位。
 
 ```bash
 python scripts/run_nuwa_pilot.py --jobs runs/jobs.jsonl --out runs/results.jsonl --workers 1
@@ -31,6 +106,21 @@ python scripts/score_prompt_pilot.py \
   --cases dataset/cases.jsonl --results runs/results.jsonl --out runs/scores
 ```
 
-## 复测
+## 理解评分
 
-新版在 NUWA 上用 GPT-5.6 Sol 和 DeepSeek V4 Flash 完成了 46 个请求条件，共发出 48 次调用。按已成功返回有效答案的最大输入量乘 1.5，建议预留 **94,077 个输入 token**。预算说明记录了 30 秒音频对应的矩阵大小。 [Token 预算](TOKEN_BUDGET.md) · [复测计划](retest/plan.json) · [请求状态](retest/transport.json) · [评分汇总](retest/summary.json)
+| 任务 | 评分口径 |
+| --- | --- |
+| 语音转写 | 归一化后按英文 WER、中文 CER 分别汇总编辑计数。 |
+| 语音内容问答 | 汇总单条准确率与完整 A/B 配对准确率。一对中两道题都答对，该对才计为正确。 |
+| 声事件分类 | 汇总总体准确率、逐类召回和宏平均召回。 |
+| 声事件检测 | 按类别及时间做一对一匹配。起点容差 200 ms，终点容差取 200 ms 和参考事件时长 20% 的较大值。报告微平均和宏平均 F1。 |
+| 声学场景问答 | 按题型报告准确率。公开场景题另计算判断题和单词短答准确率的宏平均。 |
+| 音乐转录 | 报告音高加起音 F1 和再计入止音的 F1，分单、双声部汇总。起音容差 50 ms，止音容差取 50 ms 和参考音符时长 20% 的较大值。声部标签参与格式校验。 |
+
+未运行的用例从任务分数分母排除，并在汇总中列出。已调用但无有效答复的用例按空转写、错误答案或空事件和音符列表计分。 [评分源文件](scripts/score_prompt_pilot.py)
+
+## 模型复测与 Token 预算
+
+GPT-5.6 Sol 和 DeepSeek V4 Flash 在新版 CSV 上共完成 46 个请求条件，经 48 次调用取得 46 条格式有效的答案。对照包含旧样本复跑、新样本与语音问答静音条件。 [复测计划](retest/plan.json) · [调用状态](retest/transport.json) · [评分汇总](retest/summary.json)
+
+成功请求的最高输入用量为 62,718 token，按 1.5 倍预留 **94,077 个输入 token**。峰值样本时长约 19.4 秒。30 秒音频为 64 × 750 的整数矩阵，这一时长的网关用量尚未实测。 [预算说明](TOKEN_BUDGET.md) · [逐请求用量](retest/token_usage.json)
