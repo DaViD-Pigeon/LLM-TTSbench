@@ -1,0 +1,501 @@
+{
+  "retest_date": "2026-12-08",
+  "representation_version": "pilot_stft_csv_v2",
+  "selection_rule": "Latest response per model, representation, prompt style and case. Include successful HTTP 200 responses with schema-valid answers and reported prompt_tokens, including the silence controls.",
+  "budget_rule": "ceil(1.5 * max reported prompt_tokens)",
+  "recommended_input_token_budget": 94077,
+  "maxima_by_model": [
+    {
+      "model": "deepseek-v4-flash",
+      "case_id": "AUDIO_QA-022",
+      "prompt_style": "explained_matched",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 19.40025,
+      "frequency_bands": 64,
+      "time_blocks": 486,
+      "prompt_tokens": 62718,
+      "valid_requests_with_usage": 23,
+      "recommended_input_token_budget": 94077
+    },
+    {
+      "model": "gpt-5.6-sol",
+      "case_id": "AUDIO_QA-022",
+      "prompt_style": "transform_matched",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 19.40025,
+      "frequency_bands": 64,
+      "time_blocks": 486,
+      "prompt_tokens": 62673,
+      "valid_requests_with_usage": 23,
+      "recommended_input_token_budget": 94010
+    }
+  ],
+  "thirty_second_matrix": {
+    "frequency_bands": 64,
+    "time_blocks": 750,
+    "integer_values": 48000,
+    "provider_usage_measured_at_30_seconds": false
+  },
+  "measurements": [
+    {
+      "model": "deepseek-v4-flash",
+      "case_id": "AQA-SPOKEN-014",
+      "prompt_style": "explained_matched",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 13.579375,
+      "frequency_bands": 64,
+      "time_blocks": 340,
+      "prompt_tokens": 44036
+    },
+    {
+      "model": "deepseek-v4-flash",
+      "case_id": "ASR-029",
+      "prompt_style": "explained_matched",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 2.06,
+      "frequency_bands": 64,
+      "time_blocks": 52,
+      "prompt_tokens": 7156
+    },
+    {
+      "model": "deepseek-v4-flash",
+      "case_id": "ASR-061",
+      "prompt_style": "explained_matched",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 3.2480625,
+      "frequency_bands": 64,
+      "time_blocks": 82,
+      "prompt_tokens": 10997
+    },
+    {
+      "model": "deepseek-v4-flash",
+      "case_id": "AUDIO_QA-022",
+      "prompt_style": "explained_matched",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 19.40025,
+      "frequency_bands": 64,
+      "time_blocks": 486,
+      "prompt_tokens": 62718
+    },
+    {
+      "model": "deepseek-v4-flash",
+      "case_id": "EVENT_CLASSIFICATION-011",
+      "prompt_style": "explained_matched",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 1.077375,
+      "frequency_bands": 64,
+      "time_blocks": 27,
+      "prompt_tokens": 4004
+    },
+    {
+      "model": "deepseek-v4-flash",
+      "case_id": "EVENT_DETECTION-002",
+      "prompt_style": "explained_matched",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 4.0,
+      "frequency_bands": 64,
+      "time_blocks": 100,
+      "prompt_tokens": 13399
+    },
+    {
+      "model": "deepseek-v4-flash",
+      "case_id": "MUSIC_TRANSCRIPTION_URMP-001",
+      "prompt_style": "explained_matched",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 2.719,
+      "frequency_bands": 64,
+      "time_blocks": 68,
+      "prompt_tokens": 9255
+    },
+    {
+      "model": "deepseek-v4-flash",
+      "case_id": "SPEECH_QA-003",
+      "prompt_style": "explained_matched",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 1.728,
+      "frequency_bands": 64,
+      "time_blocks": 44,
+      "prompt_tokens": 6146
+    },
+    {
+      "model": "deepseek-v4-flash",
+      "case_id": "SPEECH_QA-004",
+      "prompt_style": "explained_matched",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 1.664,
+      "frequency_bands": 64,
+      "time_blocks": 42,
+      "prompt_tokens": 5890
+    },
+    {
+      "model": "deepseek-v4-flash",
+      "case_id": "AQA-SPOKEN-003",
+      "prompt_style": "transform_holdout",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 17.7546875,
+      "frequency_bands": 64,
+      "time_blocks": 444,
+      "prompt_tokens": 57295
+    },
+    {
+      "model": "deepseek-v4-flash",
+      "case_id": "ASR-021",
+      "prompt_style": "transform_holdout",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 2.275,
+      "frequency_bands": 64,
+      "time_blocks": 57,
+      "prompt_tokens": 7743
+    },
+    {
+      "model": "deepseek-v4-flash",
+      "case_id": "ASR-060",
+      "prompt_style": "transform_holdout",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 4.193125,
+      "frequency_bands": 64,
+      "time_blocks": 105,
+      "prompt_tokens": 13888
+    },
+    {
+      "model": "deepseek-v4-flash",
+      "case_id": "AUDIO_QA-052",
+      "prompt_style": "transform_holdout",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 16.54675,
+      "frequency_bands": 64,
+      "time_blocks": 414,
+      "prompt_tokens": 53448
+    },
+    {
+      "model": "deepseek-v4-flash",
+      "case_id": "EVENT_CLASSIFICATION-013",
+      "prompt_style": "transform_holdout",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 2.623875,
+      "frequency_bands": 64,
+      "time_blocks": 66,
+      "prompt_tokens": 8943
+    },
+    {
+      "model": "deepseek-v4-flash",
+      "case_id": "EVENT_CLASSIFICATION-038",
+      "prompt_style": "transform_holdout",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 2.1818125,
+      "frequency_bands": 64,
+      "time_blocks": 55,
+      "prompt_tokens": 7535
+    },
+    {
+      "model": "deepseek-v4-flash",
+      "case_id": "EVENT_DETECTION-016",
+      "prompt_style": "transform_holdout",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 4.0,
+      "frequency_bands": 64,
+      "time_blocks": 100,
+      "prompt_tokens": 13346
+    },
+    {
+      "model": "deepseek-v4-flash",
+      "case_id": "EVENT_DETECTION-092",
+      "prompt_style": "transform_holdout",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 4.0,
+      "frequency_bands": 64,
+      "time_blocks": 100,
+      "prompt_tokens": 13346
+    },
+    {
+      "model": "deepseek-v4-flash",
+      "case_id": "MUSIC_TRANSCRIPTION_URMP-022",
+      "prompt_style": "transform_holdout",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 2.269,
+      "frequency_bands": 64,
+      "time_blocks": 57,
+      "prompt_tokens": 7794
+    },
+    {
+      "model": "deepseek-v4-flash",
+      "case_id": "MUSIC_TRANSCRIPTION_URMP-032",
+      "prompt_style": "transform_holdout",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 2.188,
+      "frequency_bands": 64,
+      "time_blocks": 55,
+      "prompt_tokens": 7538
+    },
+    {
+      "model": "deepseek-v4-flash",
+      "case_id": "SPEECH_QA-021",
+      "prompt_style": "transform_holdout",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 1.856,
+      "frequency_bands": 64,
+      "time_blocks": 47,
+      "prompt_tokens": 6478
+    },
+    {
+      "model": "deepseek-v4-flash",
+      "case_id": "SPEECH_QA-022",
+      "prompt_style": "transform_holdout",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 1.4078125,
+      "frequency_bands": 64,
+      "time_blocks": 36,
+      "prompt_tokens": 5070
+    },
+    {
+      "model": "deepseek-v4-flash",
+      "case_id": "SPEECH_QA-021",
+      "prompt_style": "transform_silence",
+      "representation_version": "pilot_stft_csv_v2_silence_control",
+      "audio_duration_s": 1.856,
+      "frequency_bands": 64,
+      "time_blocks": 47,
+      "prompt_tokens": 6478
+    },
+    {
+      "model": "deepseek-v4-flash",
+      "case_id": "SPEECH_QA-022",
+      "prompt_style": "transform_silence",
+      "representation_version": "pilot_stft_csv_v2_silence_control",
+      "audio_duration_s": 1.4078125,
+      "frequency_bands": 64,
+      "time_blocks": 36,
+      "prompt_tokens": 5070
+    },
+    {
+      "model": "gpt-5.6-sol",
+      "case_id": "AQA-SPOKEN-003",
+      "prompt_style": "transform_holdout",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 17.7546875,
+      "frequency_bands": 64,
+      "time_blocks": 444,
+      "prompt_tokens": 57302
+    },
+    {
+      "model": "gpt-5.6-sol",
+      "case_id": "ASR-021",
+      "prompt_style": "transform_holdout",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 2.275,
+      "frequency_bands": 64,
+      "time_blocks": 57,
+      "prompt_tokens": 7751
+    },
+    {
+      "model": "gpt-5.6-sol",
+      "case_id": "ASR-060",
+      "prompt_style": "transform_holdout",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 4.193125,
+      "frequency_bands": 64,
+      "time_blocks": 105,
+      "prompt_tokens": 13896
+    },
+    {
+      "model": "gpt-5.6-sol",
+      "case_id": "AUDIO_QA-052",
+      "prompt_style": "transform_holdout",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 16.54675,
+      "frequency_bands": 64,
+      "time_blocks": 414,
+      "prompt_tokens": 53456
+    },
+    {
+      "model": "gpt-5.6-sol",
+      "case_id": "EVENT_CLASSIFICATION-013",
+      "prompt_style": "transform_holdout",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 2.623875,
+      "frequency_bands": 64,
+      "time_blocks": 66,
+      "prompt_tokens": 8949
+    },
+    {
+      "model": "gpt-5.6-sol",
+      "case_id": "EVENT_CLASSIFICATION-038",
+      "prompt_style": "transform_holdout",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 2.1818125,
+      "frequency_bands": 64,
+      "time_blocks": 55,
+      "prompt_tokens": 7541
+    },
+    {
+      "model": "gpt-5.6-sol",
+      "case_id": "EVENT_DETECTION-016",
+      "prompt_style": "transform_holdout",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 4.0,
+      "frequency_bands": 64,
+      "time_blocks": 100,
+      "prompt_tokens": 13348
+    },
+    {
+      "model": "gpt-5.6-sol",
+      "case_id": "EVENT_DETECTION-092",
+      "prompt_style": "transform_holdout",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 4.0,
+      "frequency_bands": 64,
+      "time_blocks": 100,
+      "prompt_tokens": 13348
+    },
+    {
+      "model": "gpt-5.6-sol",
+      "case_id": "MUSIC_TRANSCRIPTION_URMP-022",
+      "prompt_style": "transform_holdout",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 2.269,
+      "frequency_bands": 64,
+      "time_blocks": 57,
+      "prompt_tokens": 7799
+    },
+    {
+      "model": "gpt-5.6-sol",
+      "case_id": "MUSIC_TRANSCRIPTION_URMP-032",
+      "prompt_style": "transform_holdout",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 2.188,
+      "frequency_bands": 64,
+      "time_blocks": 55,
+      "prompt_tokens": 7543
+    },
+    {
+      "model": "gpt-5.6-sol",
+      "case_id": "SPEECH_QA-021",
+      "prompt_style": "transform_holdout",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 1.856,
+      "frequency_bands": 64,
+      "time_blocks": 47,
+      "prompt_tokens": 6485
+    },
+    {
+      "model": "gpt-5.6-sol",
+      "case_id": "SPEECH_QA-022",
+      "prompt_style": "transform_holdout",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 1.4078125,
+      "frequency_bands": 64,
+      "time_blocks": 36,
+      "prompt_tokens": 5077
+    },
+    {
+      "model": "gpt-5.6-sol",
+      "case_id": "AQA-SPOKEN-014",
+      "prompt_style": "transform_matched",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 13.579375,
+      "frequency_bands": 64,
+      "time_blocks": 340,
+      "prompt_tokens": 43990
+    },
+    {
+      "model": "gpt-5.6-sol",
+      "case_id": "ASR-029",
+      "prompt_style": "transform_matched",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 2.06,
+      "frequency_bands": 64,
+      "time_blocks": 52,
+      "prompt_tokens": 7111
+    },
+    {
+      "model": "gpt-5.6-sol",
+      "case_id": "ASR-061",
+      "prompt_style": "transform_matched",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 3.2480625,
+      "frequency_bands": 64,
+      "time_blocks": 82,
+      "prompt_tokens": 10952
+    },
+    {
+      "model": "gpt-5.6-sol",
+      "case_id": "AUDIO_QA-022",
+      "prompt_style": "transform_matched",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 19.40025,
+      "frequency_bands": 64,
+      "time_blocks": 486,
+      "prompt_tokens": 62673
+    },
+    {
+      "model": "gpt-5.6-sol",
+      "case_id": "EVENT_CLASSIFICATION-011",
+      "prompt_style": "transform_matched",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 1.077375,
+      "frequency_bands": 64,
+      "time_blocks": 27,
+      "prompt_tokens": 3957
+    },
+    {
+      "model": "gpt-5.6-sol",
+      "case_id": "EVENT_DETECTION-002",
+      "prompt_style": "transform_matched",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 4.0,
+      "frequency_bands": 64,
+      "time_blocks": 100,
+      "prompt_tokens": 13348
+    },
+    {
+      "model": "gpt-5.6-sol",
+      "case_id": "MUSIC_TRANSCRIPTION_URMP-001",
+      "prompt_style": "transform_matched",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 2.719,
+      "frequency_bands": 64,
+      "time_blocks": 68,
+      "prompt_tokens": 9207
+    },
+    {
+      "model": "gpt-5.6-sol",
+      "case_id": "SPEECH_QA-003",
+      "prompt_style": "transform_matched",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 1.728,
+      "frequency_bands": 64,
+      "time_blocks": 44,
+      "prompt_tokens": 6102
+    },
+    {
+      "model": "gpt-5.6-sol",
+      "case_id": "SPEECH_QA-004",
+      "prompt_style": "transform_matched",
+      "representation_version": "pilot_stft_csv_v2",
+      "audio_duration_s": 1.664,
+      "frequency_bands": 64,
+      "time_blocks": 42,
+      "prompt_tokens": 5846
+    },
+    {
+      "model": "gpt-5.6-sol",
+      "case_id": "SPEECH_QA-021",
+      "prompt_style": "transform_silence",
+      "representation_version": "pilot_stft_csv_v2_silence_control",
+      "audio_duration_s": 1.856,
+      "frequency_bands": 64,
+      "time_blocks": 47,
+      "prompt_tokens": 6485
+    },
+    {
+      "model": "gpt-5.6-sol",
+      "case_id": "SPEECH_QA-022",
+      "prompt_style": "transform_silence",
+      "representation_version": "pilot_stft_csv_v2_silence_control",
+      "audio_duration_s": 1.4078125,
+      "frequency_bands": 64,
+      "time_blocks": 36,
+      "prompt_tokens": 5077
+    }
+  ]
+}

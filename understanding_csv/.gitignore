@@ -1,0 +1,3 @@
+/rendered/
+/runs/
+!/dataset/audio/**/*.wav

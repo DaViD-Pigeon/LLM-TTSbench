@@ -1,0 +1,54 @@
+{
+  "gpt-5.6-sol": {
+    "holdout": [
+      {
+        "case_id": "SPEECH_QA-021",
+        "answer_text": "{\"choice\":\"A\"}",
+        "reference": "A"
+      },
+      {
+        "case_id": "SPEECH_QA-022",
+        "answer_text": "{\"choice\":\"B\"}",
+        "reference": "B"
+      }
+    ],
+    "silence": [
+      {
+        "case_id": "SPEECH_QA-021",
+        "answer_text": "{\"choice\":\"B\"}",
+        "reference": "A"
+      },
+      {
+        "case_id": "SPEECH_QA-022",
+        "answer_text": "{\"choice\":\"B\"}",
+        "reference": "B"
+      }
+    ]
+  },
+  "deepseek-v4-flash": {
+    "holdout": [
+      {
+        "case_id": "SPEECH_QA-021",
+        "answer_text": "{\"choice\":\"B\"}",
+        "reference": "A"
+      },
+      {
+        "case_id": "SPEECH_QA-022",
+        "answer_text": "{\"choice\":\"B\"}",
+        "reference": "B"
+      }
+    ],
+    "silence": [
+      {
+        "case_id": "SPEECH_QA-021",
+        "answer_text": "{\"choice\":\"B\"}",
+        "reference": "A"
+      },
+      {
+        "case_id": "SPEECH_QA-022",
+        "answer_text": "{\"choice\":\"B\"}",
+        "reference": "B"
+      }
+    ]
+  }
+}

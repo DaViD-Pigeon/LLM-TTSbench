@@ -1,0 +1,1046 @@
+[
+  {
+    "model": "gpt-5.6-sol",
+    "matched_case_ids": [
+      "ASR-029",
+      "ASR-061",
+      "SPEECH_QA-003",
+      "SPEECH_QA-004",
+      "EVENT_CLASSIFICATION-011",
+      "EVENT_DETECTION-002",
+      "AUDIO_QA-022",
+      "MUSIC_TRANSCRIPTION_URMP-001",
+      "AQA-SPOKEN-014"
+    ],
+    "previous": {
+      "model": "gpt-5.6-sol",
+      "representation": "text",
+      "prompt_style": "transform",
+      "attempts": 9,
+      "response_status_counts": {
+        "ok": 9
+      },
+      "parse_status_counts": {
+        "valid": 9
+      },
+      "response_error_rate": 0.0,
+      "empty_answer_rate_among_ok": 0.0,
+      "invalid_json_rate_among_ok": 0.0,
+      "invalid_schema_rate_among_ok": 0.0,
+      "json_valid_rate_among_ok": 1.0,
+      "schema_valid_rate_among_ok": 1.0,
+      "usable_answer_rate": 1.0,
+      "unrecorded_manifest_case_ids": [],
+      "tasks": {
+        "asr": {
+          "attempts": 2,
+          "response_status_counts": {
+            "ok": 2
+          },
+          "parse_status_counts": {
+            "valid": 2
+          },
+          "response_error_rate": 0.0,
+          "empty_answer_rate_among_ok": 0.0,
+          "invalid_json_rate_among_ok": 0.0,
+          "invalid_schema_rate_among_ok": 0.0,
+          "json_valid_rate_among_ok": 1.0,
+          "schema_valid_rate_among_ok": 1.0,
+          "usable_answer_rate": 1.0,
+          "metrics": {
+            "by_language": {
+              "en": {
+                "metric": "wer",
+                "cases": 1,
+                "substitutions": 1,
+                "deletions": 4,
+                "insertions": 0,
+                "reference_units": 5,
+                "error_rate": 1.0
+              },
+              "zh": {
+                "metric": "cer",
+                "cases": 1,
+                "substitutions": 7,
+                "deletions": 2,
+                "insertions": 0,
+                "reference_units": 9,
+                "error_rate": 1.0
+              }
+            }
+          }
+        },
+        "audio_qa": {
+          "attempts": 2,
+          "response_status_counts": {
+            "ok": 2
+          },
+          "parse_status_counts": {
+            "valid": 2
+          },
+          "response_error_rate": 0.0,
+          "empty_answer_rate_among_ok": 0.0,
+          "invalid_json_rate_among_ok": 0.0,
+          "invalid_schema_rate_among_ok": 0.0,
+          "json_valid_rate_among_ok": 1.0,
+          "schema_valid_rate_among_ok": 1.0,
+          "usable_answer_rate": 1.0,
+          "metrics": {
+            "overall": {
+              "count": 2,
+              "correct": 0,
+              "accuracy": 0.0
+            },
+            "by_stratum": {
+              "spoken_direct": {
+                "count": 1,
+                "correct": 0,
+                "accuracy": 0.0
+              },
+              "yes_no": {
+                "count": 1,
+                "correct": 0,
+                "accuracy": 0.0
+              }
+            },
+            "public_macro_accuracy": 0.0
+          }
+        },
+        "event_classification": {
+          "attempts": 1,
+          "response_status_counts": {
+            "ok": 1
+          },
+          "parse_status_counts": {
+            "valid": 1
+          },
+          "response_error_rate": 0.0,
+          "empty_answer_rate_among_ok": 0.0,
+          "invalid_json_rate_among_ok": 0.0,
+          "invalid_schema_rate_among_ok": 0.0,
+          "json_valid_rate_among_ok": 1.0,
+          "schema_valid_rate_among_ok": 1.0,
+          "usable_answer_rate": 1.0,
+          "metrics": {
+            "overall": {
+              "count": 1,
+              "correct": 0,
+              "accuracy": 0.0
+            },
+            "by_reference_label": {
+              "Cough": {
+                "count": 1,
+                "correct": 0,
+                "accuracy": 0.0
+              }
+            },
+            "macro_recall": 0.0
+          }
+        },
+        "event_detection": {
+          "attempts": 1,
+          "response_status_counts": {
+            "ok": 1
+          },
+          "parse_status_counts": {
+            "valid": 1
+          },
+          "response_error_rate": 0.0,
+          "empty_answer_rate_among_ok": 0.0,
+          "invalid_json_rate_among_ok": 0.0,
+          "invalid_schema_rate_among_ok": 0.0,
+          "json_valid_rate_among_ok": 1.0,
+          "schema_valid_rate_among_ok": 1.0,
+          "usable_answer_rate": 1.0,
+          "metrics": {
+            "micro": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "macro_f1": 1.0,
+            "by_class": {
+              "Dog": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              }
+            },
+            "exact_clips": {
+              "count": 1,
+              "correct": 1,
+              "accuracy": 1.0
+            }
+          }
+        },
+        "music_transcription": {
+          "attempts": 1,
+          "response_status_counts": {
+            "ok": 1
+          },
+          "parse_status_counts": {
+            "valid": 1
+          },
+          "response_error_rate": 0.0,
+          "empty_answer_rate_among_ok": 0.0,
+          "invalid_json_rate_among_ok": 0.0,
+          "invalid_schema_rate_among_ok": 0.0,
+          "json_valid_rate_among_ok": 1.0,
+          "schema_valid_rate_among_ok": 1.0,
+          "usable_answer_rate": 1.0,
+          "metrics": {
+            "cases": 1,
+            "pitch_onset": {
+              "tp": 5,
+              "fp": 1,
+              "fn": 0,
+              "precision": 0.8333333333333334,
+              "recall": 1.0,
+              "f1": 0.9090909090909091
+            },
+            "pitch_onset_offset": {
+              "tp": 5,
+              "fp": 1,
+              "fn": 0,
+              "precision": 0.8333333333333334,
+              "recall": 1.0,
+              "f1": 0.9090909090909091
+            },
+            "by_voice_count": {
+              "mono": {
+                "cases": 1,
+                "pitch_onset": {
+                  "tp": 5,
+                  "fp": 1,
+                  "fn": 0,
+                  "precision": 0.8333333333333334,
+                  "recall": 1.0,
+                  "f1": 0.9090909090909091
+                },
+                "pitch_onset_offset": {
+                  "tp": 5,
+                  "fp": 1,
+                  "fn": 0,
+                  "precision": 0.8333333333333334,
+                  "recall": 1.0,
+                  "f1": 0.9090909090909091
+                }
+              }
+            }
+          }
+        },
+        "speech_qa": {
+          "attempts": 2,
+          "response_status_counts": {
+            "ok": 2
+          },
+          "parse_status_counts": {
+            "valid": 2
+          },
+          "response_error_rate": 0.0,
+          "empty_answer_rate_among_ok": 0.0,
+          "invalid_json_rate_among_ok": 0.0,
+          "invalid_schema_rate_among_ok": 0.0,
+          "json_valid_rate_among_ok": 1.0,
+          "schema_valid_rate_among_ok": 1.0,
+          "usable_answer_rate": 1.0,
+          "metrics": {
+            "individual": {
+              "count": 2,
+              "correct": 1,
+              "accuracy": 0.5
+            },
+            "complete_pairs": {
+              "count": 1,
+              "correct": 0,
+              "accuracy": 0.0
+            },
+            "incomplete_pair_count": 0
+          }
+        }
+      }
+    },
+    "current": {
+      "model": "gpt-5.6-sol",
+      "representation": "text",
+      "prompt_style": "transform_matched",
+      "attempts": 9,
+      "response_status_counts": {
+        "ok": 9
+      },
+      "parse_status_counts": {
+        "valid": 9
+      },
+      "response_error_rate": 0.0,
+      "empty_answer_rate_among_ok": 0.0,
+      "invalid_json_rate_among_ok": 0.0,
+      "invalid_schema_rate_among_ok": 0.0,
+      "json_valid_rate_among_ok": 1.0,
+      "schema_valid_rate_among_ok": 1.0,
+      "usable_answer_rate": 1.0,
+      "unrecorded_manifest_case_ids": [],
+      "tasks": {
+        "asr": {
+          "attempts": 2,
+          "response_status_counts": {
+            "ok": 2
+          },
+          "parse_status_counts": {
+            "valid": 2
+          },
+          "response_error_rate": 0.0,
+          "empty_answer_rate_among_ok": 0.0,
+          "invalid_json_rate_among_ok": 0.0,
+          "invalid_schema_rate_among_ok": 0.0,
+          "json_valid_rate_among_ok": 1.0,
+          "schema_valid_rate_among_ok": 1.0,
+          "usable_answer_rate": 1.0,
+          "metrics": {
+            "by_language": {
+              "en": {
+                "metric": "wer",
+                "cases": 1,
+                "substitutions": 2,
+                "deletions": 3,
+                "insertions": 0,
+                "reference_units": 5,
+                "error_rate": 1.0
+              },
+              "zh": {
+                "metric": "cer",
+                "cases": 1,
+                "substitutions": 7,
+                "deletions": 2,
+                "insertions": 0,
+                "reference_units": 9,
+                "error_rate": 1.0
+              }
+            }
+          }
+        },
+        "audio_qa": {
+          "attempts": 2,
+          "response_status_counts": {
+            "ok": 2
+          },
+          "parse_status_counts": {
+            "valid": 2
+          },
+          "response_error_rate": 0.0,
+          "empty_answer_rate_among_ok": 0.0,
+          "invalid_json_rate_among_ok": 0.0,
+          "invalid_schema_rate_among_ok": 0.0,
+          "json_valid_rate_among_ok": 1.0,
+          "schema_valid_rate_among_ok": 1.0,
+          "usable_answer_rate": 1.0,
+          "metrics": {
+            "overall": {
+              "count": 2,
+              "correct": 0,
+              "accuracy": 0.0
+            },
+            "by_stratum": {
+              "spoken_direct": {
+                "count": 1,
+                "correct": 0,
+                "accuracy": 0.0
+              },
+              "yes_no": {
+                "count": 1,
+                "correct": 0,
+                "accuracy": 0.0
+              }
+            },
+            "public_macro_accuracy": 0.0
+          }
+        },
+        "event_classification": {
+          "attempts": 1,
+          "response_status_counts": {
+            "ok": 1
+          },
+          "parse_status_counts": {
+            "valid": 1
+          },
+          "response_error_rate": 0.0,
+          "empty_answer_rate_among_ok": 0.0,
+          "invalid_json_rate_among_ok": 0.0,
+          "invalid_schema_rate_among_ok": 0.0,
+          "json_valid_rate_among_ok": 1.0,
+          "schema_valid_rate_among_ok": 1.0,
+          "usable_answer_rate": 1.0,
+          "metrics": {
+            "overall": {
+              "count": 1,
+              "correct": 1,
+              "accuracy": 1.0
+            },
+            "by_reference_label": {
+              "Cough": {
+                "count": 1,
+                "correct": 1,
+                "accuracy": 1.0
+              }
+            },
+            "macro_recall": 1.0
+          }
+        },
+        "event_detection": {
+          "attempts": 1,
+          "response_status_counts": {
+            "ok": 1
+          },
+          "parse_status_counts": {
+            "valid": 1
+          },
+          "response_error_rate": 0.0,
+          "empty_answer_rate_among_ok": 0.0,
+          "invalid_json_rate_among_ok": 0.0,
+          "invalid_schema_rate_among_ok": 0.0,
+          "json_valid_rate_among_ok": 1.0,
+          "schema_valid_rate_among_ok": 1.0,
+          "usable_answer_rate": 1.0,
+          "metrics": {
+            "micro": {
+              "tp": 1,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "macro_f1": 1.0,
+            "by_class": {
+              "Dog": {
+                "tp": 1,
+                "fp": 0,
+                "fn": 0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              }
+            },
+            "exact_clips": {
+              "count": 1,
+              "correct": 1,
+              "accuracy": 1.0
+            }
+          }
+        },
+        "music_transcription": {
+          "attempts": 1,
+          "response_status_counts": {
+            "ok": 1
+          },
+          "parse_status_counts": {
+            "valid": 1
+          },
+          "response_error_rate": 0.0,
+          "empty_answer_rate_among_ok": 0.0,
+          "invalid_json_rate_among_ok": 0.0,
+          "invalid_schema_rate_among_ok": 0.0,
+          "json_valid_rate_among_ok": 1.0,
+          "schema_valid_rate_among_ok": 1.0,
+          "usable_answer_rate": 1.0,
+          "metrics": {
+            "cases": 1,
+            "pitch_onset": {
+              "tp": 4,
+              "fp": 1,
+              "fn": 1,
+              "precision": 0.8,
+              "recall": 0.8,
+              "f1": 0.8
+            },
+            "pitch_onset_offset": {
+              "tp": 4,
+              "fp": 1,
+              "fn": 1,
+              "precision": 0.8,
+              "recall": 0.8,
+              "f1": 0.8
+            },
+            "by_voice_count": {
+              "mono": {
+                "cases": 1,
+                "pitch_onset": {
+                  "tp": 4,
+                  "fp": 1,
+                  "fn": 1,
+                  "precision": 0.8,
+                  "recall": 0.8,
+                  "f1": 0.8
+                },
+                "pitch_onset_offset": {
+                  "tp": 4,
+                  "fp": 1,
+                  "fn": 1,
+                  "precision": 0.8,
+                  "recall": 0.8,
+                  "f1": 0.8
+                }
+              }
+            }
+          }
+        },
+        "speech_qa": {
+          "attempts": 2,
+          "response_status_counts": {
+            "ok": 2
+          },
+          "parse_status_counts": {
+            "valid": 2
+          },
+          "response_error_rate": 0.0,
+          "empty_answer_rate_among_ok": 0.0,
+          "invalid_json_rate_among_ok": 0.0,
+          "invalid_schema_rate_among_ok": 0.0,
+          "json_valid_rate_among_ok": 1.0,
+          "schema_valid_rate_among_ok": 1.0,
+          "usable_answer_rate": 1.0,
+          "metrics": {
+            "individual": {
+              "count": 2,
+              "correct": 2,
+              "accuracy": 1.0
+            },
+            "complete_pairs": {
+              "count": 1,
+              "correct": 1,
+              "accuracy": 1.0
+            },
+            "incomplete_pair_count": 0
+          }
+        }
+      }
+    }
+  },
+  {
+    "model": "deepseek-v4-flash",
+    "matched_case_ids": [
+      "ASR-029",
+      "ASR-061",
+      "SPEECH_QA-003",
+      "SPEECH_QA-004",
+      "EVENT_CLASSIFICATION-011",
+      "EVENT_DETECTION-002",
+      "AUDIO_QA-022",
+      "MUSIC_TRANSCRIPTION_URMP-001",
+      "AQA-SPOKEN-014"
+    ],
+    "previous": {
+      "model": "deepseek-v4-flash",
+      "representation": "text",
+      "prompt_style": "explained",
+      "attempts": 9,
+      "response_status_counts": {
+        "ok": 9
+      },
+      "parse_status_counts": {
+        "valid": 9
+      },
+      "response_error_rate": 0.0,
+      "empty_answer_rate_among_ok": 0.0,
+      "invalid_json_rate_among_ok": 0.0,
+      "invalid_schema_rate_among_ok": 0.0,
+      "json_valid_rate_among_ok": 1.0,
+      "schema_valid_rate_among_ok": 1.0,
+      "usable_answer_rate": 1.0,
+      "unrecorded_manifest_case_ids": [],
+      "tasks": {
+        "asr": {
+          "attempts": 2,
+          "response_status_counts": {
+            "ok": 2
+          },
+          "parse_status_counts": {
+            "valid": 2
+          },
+          "response_error_rate": 0.0,
+          "empty_answer_rate_among_ok": 0.0,
+          "invalid_json_rate_among_ok": 0.0,
+          "invalid_schema_rate_among_ok": 0.0,
+          "json_valid_rate_among_ok": 1.0,
+          "schema_valid_rate_among_ok": 1.0,
+          "usable_answer_rate": 1.0,
+          "metrics": {
+            "by_language": {
+              "en": {
+                "metric": "wer",
+                "cases": 1,
+                "substitutions": 5,
+                "deletions": 0,
+                "insertions": 11,
+                "reference_units": 5,
+                "error_rate": 3.2
+              },
+              "zh": {
+                "metric": "cer",
+                "cases": 1,
+                "substitutions": 9,
+                "deletions": 0,
+                "insertions": 11,
+                "reference_units": 9,
+                "error_rate": 2.2222222222222223
+              }
+            }
+          }
+        },
+        "audio_qa": {
+          "attempts": 2,
+          "response_status_counts": {
+            "ok": 2
+          },
+          "parse_status_counts": {
+            "valid": 2
+          },
+          "response_error_rate": 0.0,
+          "empty_answer_rate_among_ok": 0.0,
+          "invalid_json_rate_among_ok": 0.0,
+          "invalid_schema_rate_among_ok": 0.0,
+          "json_valid_rate_among_ok": 1.0,
+          "schema_valid_rate_among_ok": 1.0,
+          "usable_answer_rate": 1.0,
+          "metrics": {
+            "overall": {
+              "count": 2,
+              "correct": 2,
+              "accuracy": 1.0
+            },
+            "by_stratum": {
+              "spoken_direct": {
+                "count": 1,
+                "correct": 1,
+                "accuracy": 1.0
+              },
+              "yes_no": {
+                "count": 1,
+                "correct": 1,
+                "accuracy": 1.0
+              }
+            },
+            "public_macro_accuracy": 1.0
+          }
+        },
+        "event_classification": {
+          "attempts": 1,
+          "response_status_counts": {
+            "ok": 1
+          },
+          "parse_status_counts": {
+            "valid": 1
+          },
+          "response_error_rate": 0.0,
+          "empty_answer_rate_among_ok": 0.0,
+          "invalid_json_rate_among_ok": 0.0,
+          "invalid_schema_rate_among_ok": 0.0,
+          "json_valid_rate_among_ok": 1.0,
+          "schema_valid_rate_among_ok": 1.0,
+          "usable_answer_rate": 1.0,
+          "metrics": {
+            "overall": {
+              "count": 1,
+              "correct": 0,
+              "accuracy": 0.0
+            },
+            "by_reference_label": {
+              "Cough": {
+                "count": 1,
+                "correct": 0,
+                "accuracy": 0.0
+              }
+            },
+            "macro_recall": 0.0
+          }
+        },
+        "event_detection": {
+          "attempts": 1,
+          "response_status_counts": {
+            "ok": 1
+          },
+          "parse_status_counts": {
+            "valid": 1
+          },
+          "response_error_rate": 0.0,
+          "empty_answer_rate_among_ok": 0.0,
+          "invalid_json_rate_among_ok": 0.0,
+          "invalid_schema_rate_among_ok": 0.0,
+          "json_valid_rate_among_ok": 1.0,
+          "schema_valid_rate_among_ok": 1.0,
+          "usable_answer_rate": 1.0,
+          "metrics": {
+            "micro": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 1,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "macro_f1": 0.0,
+            "by_class": {
+              "Dog": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              }
+            },
+            "exact_clips": {
+              "count": 1,
+              "correct": 0,
+              "accuracy": 0.0
+            }
+          }
+        },
+        "music_transcription": {
+          "attempts": 1,
+          "response_status_counts": {
+            "ok": 1
+          },
+          "parse_status_counts": {
+            "valid": 1
+          },
+          "response_error_rate": 0.0,
+          "empty_answer_rate_among_ok": 0.0,
+          "invalid_json_rate_among_ok": 0.0,
+          "invalid_schema_rate_among_ok": 0.0,
+          "json_valid_rate_among_ok": 1.0,
+          "schema_valid_rate_among_ok": 1.0,
+          "usable_answer_rate": 1.0,
+          "metrics": {
+            "cases": 1,
+            "pitch_onset": {
+              "tp": 0,
+              "fp": 18,
+              "fn": 5,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "pitch_onset_offset": {
+              "tp": 0,
+              "fp": 18,
+              "fn": 5,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "by_voice_count": {
+              "mono": {
+                "cases": 1,
+                "pitch_onset": {
+                  "tp": 0,
+                  "fp": 18,
+                  "fn": 5,
+                  "precision": 0.0,
+                  "recall": 0.0,
+                  "f1": 0.0
+                },
+                "pitch_onset_offset": {
+                  "tp": 0,
+                  "fp": 18,
+                  "fn": 5,
+                  "precision": 0.0,
+                  "recall": 0.0,
+                  "f1": 0.0
+                }
+              }
+            }
+          }
+        },
+        "speech_qa": {
+          "attempts": 2,
+          "response_status_counts": {
+            "ok": 2
+          },
+          "parse_status_counts": {
+            "valid": 2
+          },
+          "response_error_rate": 0.0,
+          "empty_answer_rate_among_ok": 0.0,
+          "invalid_json_rate_among_ok": 0.0,
+          "invalid_schema_rate_among_ok": 0.0,
+          "json_valid_rate_among_ok": 1.0,
+          "schema_valid_rate_among_ok": 1.0,
+          "usable_answer_rate": 1.0,
+          "metrics": {
+            "individual": {
+              "count": 2,
+              "correct": 2,
+              "accuracy": 1.0
+            },
+            "complete_pairs": {
+              "count": 1,
+              "correct": 1,
+              "accuracy": 1.0
+            },
+            "incomplete_pair_count": 0
+          }
+        }
+      }
+    },
+    "current": {
+      "model": "deepseek-v4-flash",
+      "representation": "text",
+      "prompt_style": "explained_matched",
+      "attempts": 9,
+      "response_status_counts": {
+        "ok": 9
+      },
+      "parse_status_counts": {
+        "valid": 9
+      },
+      "response_error_rate": 0.0,
+      "empty_answer_rate_among_ok": 0.0,
+      "invalid_json_rate_among_ok": 0.0,
+      "invalid_schema_rate_among_ok": 0.0,
+      "json_valid_rate_among_ok": 1.0,
+      "schema_valid_rate_among_ok": 1.0,
+      "usable_answer_rate": 1.0,
+      "unrecorded_manifest_case_ids": [],
+      "tasks": {
+        "asr": {
+          "attempts": 2,
+          "response_status_counts": {
+            "ok": 2
+          },
+          "parse_status_counts": {
+            "valid": 2
+          },
+          "response_error_rate": 0.0,
+          "empty_answer_rate_among_ok": 0.0,
+          "invalid_json_rate_among_ok": 0.0,
+          "invalid_schema_rate_among_ok": 0.0,
+          "json_valid_rate_among_ok": 1.0,
+          "schema_valid_rate_among_ok": 1.0,
+          "usable_answer_rate": 1.0,
+          "metrics": {
+            "by_language": {
+              "en": {
+                "metric": "wer",
+                "cases": 1,
+                "substitutions": 5,
+                "deletions": 0,
+                "insertions": 14,
+                "reference_units": 5,
+                "error_rate": 3.8
+              },
+              "zh": {
+                "metric": "cer",
+                "cases": 1,
+                "substitutions": 7,
+                "deletions": 2,
+                "insertions": 0,
+                "reference_units": 9,
+                "error_rate": 1.0
+              }
+            }
+          }
+        },
+        "audio_qa": {
+          "attempts": 2,
+          "response_status_counts": {
+            "ok": 2
+          },
+          "parse_status_counts": {
+            "valid": 2
+          },
+          "response_error_rate": 0.0,
+          "empty_answer_rate_among_ok": 0.0,
+          "invalid_json_rate_among_ok": 0.0,
+          "invalid_schema_rate_among_ok": 0.0,
+          "json_valid_rate_among_ok": 1.0,
+          "schema_valid_rate_among_ok": 1.0,
+          "usable_answer_rate": 1.0,
+          "metrics": {
+            "overall": {
+              "count": 2,
+              "correct": 2,
+              "accuracy": 1.0
+            },
+            "by_stratum": {
+              "spoken_direct": {
+                "count": 1,
+                "correct": 1,
+                "accuracy": 1.0
+              },
+              "yes_no": {
+                "count": 1,
+                "correct": 1,
+                "accuracy": 1.0
+              }
+            },
+            "public_macro_accuracy": 1.0
+          }
+        },
+        "event_classification": {
+          "attempts": 1,
+          "response_status_counts": {
+            "ok": 1
+          },
+          "parse_status_counts": {
+            "valid": 1
+          },
+          "response_error_rate": 0.0,
+          "empty_answer_rate_among_ok": 0.0,
+          "invalid_json_rate_among_ok": 0.0,
+          "invalid_schema_rate_among_ok": 0.0,
+          "json_valid_rate_among_ok": 1.0,
+          "schema_valid_rate_among_ok": 1.0,
+          "usable_answer_rate": 1.0,
+          "metrics": {
+            "overall": {
+              "count": 1,
+              "correct": 0,
+              "accuracy": 0.0
+            },
+            "by_reference_label": {
+              "Cough": {
+                "count": 1,
+                "correct": 0,
+                "accuracy": 0.0
+              }
+            },
+            "macro_recall": 0.0
+          }
+        },
+        "event_detection": {
+          "attempts": 1,
+          "response_status_counts": {
+            "ok": 1
+          },
+          "parse_status_counts": {
+            "valid": 1
+          },
+          "response_error_rate": 0.0,
+          "empty_answer_rate_among_ok": 0.0,
+          "invalid_json_rate_among_ok": 0.0,
+          "invalid_schema_rate_among_ok": 0.0,
+          "json_valid_rate_among_ok": 1.0,
+          "schema_valid_rate_among_ok": 1.0,
+          "usable_answer_rate": 1.0,
+          "metrics": {
+            "micro": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 1,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "macro_f1": 0.0,
+            "by_class": {
+              "Dog": {
+                "tp": 0,
+                "fp": 0,
+                "fn": 1,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              }
+            },
+            "exact_clips": {
+              "count": 1,
+              "correct": 0,
+              "accuracy": 0.0
+            }
+          }
+        },
+        "music_transcription": {
+          "attempts": 1,
+          "response_status_counts": {
+            "ok": 1
+          },
+          "parse_status_counts": {
+            "valid": 1
+          },
+          "response_error_rate": 0.0,
+          "empty_answer_rate_among_ok": 0.0,
+          "invalid_json_rate_among_ok": 0.0,
+          "invalid_schema_rate_among_ok": 0.0,
+          "json_valid_rate_among_ok": 1.0,
+          "schema_valid_rate_among_ok": 1.0,
+          "usable_answer_rate": 1.0,
+          "metrics": {
+            "cases": 1,
+            "pitch_onset": {
+              "tp": 0,
+              "fp": 49,
+              "fn": 5,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "pitch_onset_offset": {
+              "tp": 0,
+              "fp": 49,
+              "fn": 5,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "by_voice_count": {
+              "mono": {
+                "cases": 1,
+                "pitch_onset": {
+                  "tp": 0,
+                  "fp": 49,
+                  "fn": 5,
+                  "precision": 0.0,
+                  "recall": 0.0,
+                  "f1": 0.0
+                },
+                "pitch_onset_offset": {
+                  "tp": 0,
+                  "fp": 49,
+                  "fn": 5,
+                  "precision": 0.0,
+                  "recall": 0.0,
+                  "f1": 0.0
+                }
+              }
+            }
+          }
+        },
+        "speech_qa": {
+          "attempts": 2,
+          "response_status_counts": {
+            "ok": 2
+          },
+          "parse_status_counts": {
+            "valid": 2
+          },
+          "response_error_rate": 0.0,
+          "empty_answer_rate_among_ok": 0.0,
+          "invalid_json_rate_among_ok": 0.0,
+          "invalid_schema_rate_among_ok": 0.0,
+          "json_valid_rate_among_ok": 1.0,
+          "schema_valid_rate_among_ok": 1.0,
+          "usable_answer_rate": 1.0,
+          "metrics": {
+            "individual": {
+              "count": 2,
+              "correct": 1,
+              "accuracy": 0.5
+            },
+            "complete_pairs": {
+              "count": 1,
+              "correct": 0,
+              "accuracy": 0.0
+            },
+            "incomplete_pair_count": 0
+          }
+        }
+      }
+    }
+  }
+]

@@ -1,9 +1,13 @@
 # LLM-TTSbench
 
-LLM-TTSbench 用双向频谱程序接口评测前沿 LLM 的声音理解与生成能力。生成任务要求模型提交 Python `draw()`，返回线性 STFT 幅度谱，再用固定的 Griffin–Lim 重建 WAV。理解任务将录音编码为量化 Python 文本、原始分辨率 PNG，或与文本逐格对应的量化 PNG。生成谱采用 16 kHz 采样率、513 个频率格、4 ms 帧移和 −80 至 0 dB 范围。
+LLM-TTSbench 用双向频谱程序接口评测前沿 LLM 的声音理解与生成能力。生成任务要求模型提交 Python `draw()`，返回线性 STFT 幅度谱，再用固定的 Griffin–Lim 重建 WAV。理解任务将录音编码为整数 dB CSV、量化 Python 文本、原始分辨率 PNG，或与 Python 文本逐格对应的量化 PNG。生成谱采用 16 kHz 采样率、513 个频率格、4 ms 帧移和 −80 至 0 dB 范围。
 
 - **生成**覆盖基础 TTS、句级 InstructTTS、环境音生成、文本生成器乐、按乐谱演奏与歌声合成。
 - **理解**覆盖开放式 ASR、语音选择题、声音事件分类、声音事件检测、声学场景问答与音乐转录。
+
+## 音频理解 CSV 评测
+
+新版理解流程把 WAV 编码为按频率和时间排列的整数 dB CSV，再把矩阵、坐标和转换说明交给模型。包含 318 条定稿用例、音频索引、模型调用代码、Prompt 和实测 token 预算。 [使用说明](understanding_csv/)
 
 ## 补跑生成实验
 

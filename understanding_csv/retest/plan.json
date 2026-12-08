@@ -1,0 +1,61 @@
+{
+  "models": {
+    "gpt-5.6-sol": "transform",
+    "deepseek-v4-flash": "explained"
+  },
+  "matched_case_ids": [
+    "ASR-029",
+    "ASR-061",
+    "SPEECH_QA-003",
+    "SPEECH_QA-004",
+    "EVENT_CLASSIFICATION-011",
+    "EVENT_DETECTION-002",
+    "AUDIO_QA-022",
+    "MUSIC_TRANSCRIPTION_URMP-001",
+    "AQA-SPOKEN-014"
+  ],
+  "holdout_case_ids": [
+    "ASR-021",
+    "ASR-060",
+    "SPEECH_QA-021",
+    "SPEECH_QA-022",
+    "EVENT_CLASSIFICATION-013",
+    "EVENT_CLASSIFICATION-038",
+    "EVENT_DETECTION-016",
+    "EVENT_DETECTION-092",
+    "AUDIO_QA-052",
+    "AQA-SPOKEN-003",
+    "MUSIC_TRANSCRIPTION_URMP-022",
+    "MUSIC_TRANSCRIPTION_URMP-032"
+  ],
+  "silence_case_ids": [
+    "SPEECH_QA-021",
+    "SPEECH_QA-022"
+  ],
+  "representation": "pilot_stft_csv_v2",
+  "planned_calls": 46,
+  "holdout_seed": 20261208,
+  "silence_control": "replace all levels with -80 dB; keep dimensions, question and coordinates",
+  "holdout_selection": {
+    "criterion": "pilot_exposure=none, two cases per task; prefer human_review where available",
+    "order": "ascending SHA-256 of 20261208:<case_id>, using pair_id jointly for speech QA",
+    "duration_caps_s": {
+      "asr": 5,
+      "speech_qa": 4,
+      "event_classification": 5,
+      "event_detection": 4,
+      "audio_qa": 18,
+      "music_transcription": 3.5
+    },
+    "strata": "en/zh; one complete pair; two sound labels; positive/negative; public/spoken; solo/duet distinct works"
+  },
+  "retry": {
+    "cases": [
+      "MUSIC_TRANSCRIPTION_URMP-022",
+      "MUSIC_TRANSCRIPTION_URMP-032"
+    ],
+    "old_output_token_limit": 2500,
+    "new_output_token_limit": 6000,
+    "reason": "initial finish_reason=length with no answer"
+  }
+}
