@@ -93,14 +93,34 @@ class AudioScorers:
         return TTSScorer(self)
 
     @cached_property
+    def muq(self):
+        from evaluation.muq import MuQSimilarity
+
+        return MuQSimilarity(self.path("muq_checkpoint"), self.config.get("muq_device"))
+
+    @cached_property
+    def pam(self):
+        from evaluation.audio_judge import PAMQuality
+
+        return PAMQuality(self.path("pam_checkpoint"))
+
+    @cached_property
+    def audio_judge(self):
+        from evaluation.audio_judge import ChecklistJudge
+
+        return ChecklistJudge(self.path("tta_judge_checkpoint"),
+                              dtype=self.config.get("judge_dtype", "bfloat16"),
+                              device_map=self.config.get("judge_device_map", "auto"))
+
+    @cached_property
     def sound_clap(self):
-        from llm_ttsbench.evaluate import Clap
+        from evaluation.audio_judge import Clap
 
         return Clap(self.path("clap"))
 
     @cached_property
     def music_clap(self):
-        from llm_ttsbench.evaluate import Clap
+        from evaluation.audio_judge import Clap
 
         return Clap(self.path("music_clap")) if "music_clap" in self.config else self.sound_clap
 
@@ -113,17 +133,16 @@ class AudioScorers:
         wave = read_at_rate(path, sr)
         scores, weights = [], []
         size = 10 * sr
+        if not len(wave) or not np.isfinite(wave).all():
+            raise ValueError("Expected finite, nonempty audio for CLAP")
+        text = scorer.processor.tokenizer([description], padding=True, return_tensors="pt")
         for start in range(0, len(wave), size):
             chunk = wave[start : start + size]
-            inputs = scorer.processor(
-                text=[description],
-                audio=[np.pad(chunk, (0, size - len(chunk)))],
-                sampling_rate=sr,
-                padding=True,
-                return_tensors="pt",
+            features = scorer.processor.feature_extractor(
+                [np.pad(chunk, (0, size - len(chunk)))], sampling_rate=sr, return_tensors="pt",
             )
             with torch.inference_mode():
-                features = scorer.model(**inputs)
+                features = scorer.model(**features, **text)
                 cosine = torch.nn.functional.cosine_similarity(
                     features.audio_embeds, features.text_embeds
                 ).item()
@@ -216,6 +235,12 @@ class AudioScorers:
             or record["backend"] != self.config["instrument_backend"]
         ):
             raise ValueError("External note transcription has a mismatched WAV or backend")
+        from evaluation.yourmt3_worker import NOTE_FORMAT
+
+        if record.get("note_format") == NOTE_FORMAT:
+            from evaluation.instrument_scoring import decode_programs
+
+            return decode_programs(record["notes"])
         return record["notes"]
 
     def complex_instruction(self, path, instruction):

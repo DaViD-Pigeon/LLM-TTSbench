@@ -279,8 +279,10 @@ class APSScorer:
             return {
                 **entry,
                 "tier": review["tier"],
-                "method": "review",
+                "method": review.get("method", "review"),
                 "reason": review["reason"],
+                **{key: value for key, value in review.items()
+                   if key.startswith("judge_") or key in {"heard", "evidence"}},
             }
         if rule["metric"] == "review":
             return {
