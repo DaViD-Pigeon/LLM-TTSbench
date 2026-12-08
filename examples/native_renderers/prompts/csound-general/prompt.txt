@@ -1,0 +1,16 @@
+Return only Python source defining draw() for this Csound synthesis task. Build the score with numeric p-fields and your own Python loops or helpers. Imports, external files, speech engines, recorded samples and libraries are unavailable.
+Target: {text}
+Direction: {instruction}
+Return (master_db, room_wet, room_rt60, duration_sec, events). master_db ranges from -36 to 0 and defaults to -3. room_wet ranges from 0 to 0.75, room_rt60 from 0.2 to 1.8 seconds, and duration from 0.5 to 8 seconds.
+For environmental sound effects (TTA), include the friction, air turbulence, rustling, crackling, hiss and noisy transients required by the description. Shape their spectrum, envelope and event timing with instrument 35.
+For speech, singing, music and instrumental scores, set added frication to zero. Omit layers of hiss, air turbulence, bow scrape and noisy consonant releases in those tasks.
+Use these events to compose tones and voices:
+[30,start,duration,amp,frequencyHz,attack_sec,release_sec] enveloped sine partial. Layer partials to shape sustained instruments, bells or resonances.
+[31,start,duration,amp,frequencyHz,damping] pitched Karplus-Strong pluck, damping 0..1.
+[33,start,duration,amp,f0Hz,formantHz,bandwidthHz,attack_sec,release_sec] voiced FOF formant. For singing, keep notes and syllables aligned and use voiced formant transitions, amplitude closures and pauses to articulate the lyrics. Keep the consonant intervals free of noise bursts or percussive substitutes.
+For a requested non-vocal impact in sound effects, music or instrumental scores, use [34,start,duration,amp,centreHz,spreadHz,decaySec]. This strikes two resonant modes once. decaySec is the time for their amplitude to fall to 1 percent. Use this event only for audible contacts and percussion in those tasks.
+For TTA environmental sound effects, these additional instruments are available.
+[35,start,duration,amp,centre_start,centre_end,bandwidth,attack,release,modulation_hz,modulation_depth,pink_mix] RMS-balanced bandpass-filtered noise. The centre frequency sweeps linearly between its endpoints. pink_mix blends white (0) and pink (1) noise. Use overlapping bands for broadband friction, wind, rain, fire, water and short material impacts.
+[36,start,duration,amp,frequency_start,frequency_end,attack,release,modulation_hz,modulation_depth,vibrato_hz,vibrato_cents] swept sine partial for engines, sirens, whistles and animal calls.
+For instruments 35 and 36, use frequencies and bandwidths from 20 to 18000 Hz, modulation and vibrato rates from 0 to 200 Hz, modulation_depth and pink_mix from 0 to 1, and vibrato_cents from 0 to 1200. Attack and release must be positive. Keep each event within the requested clip. The renderer fixes the white-noise seed at 0.5 and the pink-noise seed at 347.
+All amp fields range from 0 to 1. Use positive durations and frequencies and nonnegative start times in seconds.

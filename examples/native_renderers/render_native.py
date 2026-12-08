@@ -44,8 +44,10 @@ def csound_profile(run, engine, case_id):
         probes = json.loads(manifest.read_text())
         task = next((row["task"] for row in probes if row["id"] == case_id), None)
     return {
-        "orchestra_sha256": digest(engines.HERE / "native.orc"),
-        "frication": False,
+        "orchestra_sha256": hashlib.sha256(
+            engines.csound_orchestra(allow_frication=task == "tta").encode()
+        ).hexdigest(),
+        "frication": task == "tta",
         "allow_impacts": task in ("tta", "text_to_music", "score_to_instrument"),
     }
 
@@ -99,6 +101,7 @@ def run_case(run, repo, engine, path, config):
             y, fs = engines.csound(
                 path, control, config, out, engine == "csound-general",
                 allow_impacts=profile["allow_impacts"],
+                allow_frication=profile["frication"],
             )
         elif engine == "supercollider-general":
             y, fs = engines.supercollider(path, control, config, out, run, repo)

@@ -2,10 +2,10 @@
 
 同一题、同一被测模型的两条路线各取一次独立回答。输入输出的区别决定了应给模型哪份接口说明，以及评分器最终读取哪一段音频。
 
-| 任务 | 通用频谱路线 | 历史原生路线 |
+| 任务 | 通用频谱路线 | 原生路线 |
 | --- | --- | --- |
 | 基础 TTS、InstructTTS、歌声合成 | `griffin-lim` | `csound`，语音型三共振峰 FOF |
-| TTA 环境声 | `griffin-lim` | Csound 通用事件，可用打击事件 |
+| TTA 环境声 | `griffin-lim` | Csound 通用事件，可用打击、摩擦与气流噪声 |
 | 给谱器乐、MusicGen | `griffin-lim` | `midi`，mido + FluidSynth + 固定 SoundFont |
 
 ## Griffin–Lim
@@ -14,15 +14,33 @@
 
 ## Csound
 
-历史基线使用 Csound 6.18.1。语音和歌声使用固定三共振峰 FOF orchestra，关闭附加摩擦噪声。TTA 使用 `csound-general` 提取器并启用打击事件。仓库的 `native.orc` SHA-256 为 `892ebda268aa75b73168bdb2ae2d31b64ff2428a3a087416ea593065011d94ea`。混音读取模型的 `master_db`、`wet` 和 `rt60`，导出 48 kHz PCM16。[Orchestra](../examples/native_renderers/native.orc) · [混音与提取器配置](../examples/native_renderers/render_native.py)
+历史基线使用 Csound 6.18.1。语音和歌声使用固定三共振峰 FOF orchestra，关闭附加摩擦噪声。后续 TTA 使用 `csound-general` 提取器，默认启用打击、摩擦与气流噪声。仓库的 `native.orc` SHA-256 为 `892ebda268aa75b73168bdb2ae2d31b64ff2428a3a087416ea593065011d94ea`。混音读取模型的 `master_db`、`wet` 和 `rt60`，导出 48 kHz PCM16。[Orchestra](../examples/native_renderers/native.orc) · [混音与提取器配置](../examples/native_renderers/render_native.py)
 
-仓库附带可以回放的 Csound 语音示例。先由调用端生成该接口要求的回答，保留 trial 目录里的 `output.txt` 和 `response.json`。随后按示例运行提取与渲染。下面假设 `csound.json` 中的 `csound` 指向本机可执行文件；运行后从 `listening/<id>/csound.wav` 取音频，用统一归档命令登记。TTA 的示例程序通过 `probes.json` 中的 `id`、`task` 识别有打击声的样例。语音、歌声、环境声的提示应分别与实际使用的控制接口配套。[语音提示和 trial 格式](basic-tts-scoring.md#渲染路线) · [外部结果登记](experiment-guide.md)
+仓库附带可以回放的 Csound 语音示例。先由调用端生成该接口要求的回答，保留 trial 目录里的 `output.txt` 和 `response.json`。随后按示例运行提取与渲染。下面假设 `csound.json` 中的 `csound` 指向本机可执行文件；运行后从 `listening/<id>/csound.wav` 取音频，用统一归档命令登记。TTA 的渲染入口通过 `probes.json` 中的 `id`、`task` 识别样例，为 `task=tta` 自动启用环境音配置。语音、歌声、环境声的提示应分别与实际使用的控制接口配套。[语音提示和 trial 格式](basic-tts-scoring.md#渲染路线) · [外部结果登记](experiment-guide.md)
 
 ```bash
 python examples/native_renderers/extract.py --run runs/native-tts --engine csound
 python examples/native_renderers/render_native.py --run runs/native-tts \
   --repo . --config csound.json --engine csound
 ```
+
+### TTA 环境声
+
+后续调用使用通用事件 Prompt 中的 TTA 声明，允许生成摩擦、风、雨、火焰、水声和材质冲击。乐器 35 提供带包络、带宽、中心频率扫描和幅度调制的白噪声与粉红噪声混合。乐器 36 提供扫频音调。模型按题面选择声源和时序，白噪声和粉红噪声种子分别固定为 0.5 和 347。[通用事件 Prompt](../examples/native_renderers/prompts/csound-general/prompt.txt) · [环境音乐器](../examples/tta_expansion/environment.orc)
+
+在新运行目录中保存 `csound-general/trials/<id>/output.txt` 和相应调用回执，并用 `probes.json` 指明任务。
+
+```json
+[{"id": "friction-001", "task": "tta"}]
+```
+
+```bash
+python examples/native_renderers/extract.py --run runs/native-tta --engine csound-general
+python examples/native_renderers/render_native.py --run runs/native-tta \
+  --repo . --config csound.json --engine csound-general
+```
+
+音频写入 `listening/<id>/csound-general.wav`。回执记录 `frication=true` 及完整 orchestra 的 SHA-256，配置变化会使渲染缓存失效。直接调用 Python 适配器时传入 `general=True, allow_impacts=True, allow_frication=True`。旧 TTA 程序里的事件 32 按原滤波噪声包络渲染，新的噪声层使用事件 35。
 
 ## MIDI + FluidSynth
 

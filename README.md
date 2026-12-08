@@ -89,6 +89,10 @@ python -m evaluation.tts manifests/basic_tts.jsonl --model gpt-6.2-astra --rende
 
 基础 TTS 提供两条渲染路线。频谱路线使用 128 次 Griffin–Lim、动量 0.99 和固定相位种子。原生路线使用 Csound 的三共振峰 FOF 发声并关闭额外摩擦噪声。[渲染参数与复现命令](docs/basic-tts-scoring.md#渲染路线)
 
+## TTA 的 Csound 配置
+
+后续 TTA 生成默认启用摩擦、气流、沙沙声与噪声瞬态。通用 Csound 渲染入口根据 `probes.json` 中的 `task=tta` 加载环境音乐器，支持带限噪声及扫频控制，白噪声和粉红噪声种子分别固定为 0.5 和 347。[TTA Prompt](examples/native_renderers/prompts/csound-general/prompt.txt) · [配置与渲染命令](docs/rendering.md#tta-环境声)
+
 ## InstructTTS 单次生成评分
 
 用 `python -m evaluation.instruct_tts` 评估已有输出。总分包含字词准确度 30、单属性指令遵循 20、DNSMOS-BAK 10、NISQA-MOS 10、UTMOSv2 15 和 DeEAR 15。[评分规则与配置](docs/instruct-tts-scoring.md)

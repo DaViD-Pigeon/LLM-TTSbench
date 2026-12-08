@@ -192,11 +192,22 @@ def vtl(path, control, config, out):
         lib.vtlClose()
 
 
-def csound(path, control, config, out, general, *, allow_impacts=False):
+def csound_orchestra(*, allow_frication=False):
+    source = (HERE / "native.orc").read_text()
+    if allow_frication:
+        source += "\n" + (HERE.parent / "tta_expansion/environment.orc").read_text()
+    return source
+
+
+def csound(path, control, config, out, general, *, allow_impacts=False, allow_frication=False):
     duration = float(control["duration"])
     if not 0.5 <= duration <= 8:
         raise ValueError("Csound duration")
+    if allow_frication and not general:
+        raise ValueError("Environmental frication requires a general Csound score")
     sizes = {30: 7, 31: 6, 32: 7, 33: 9, 34: 7} if general else {10: 12, 20: 7}
+    if allow_frication:
+        sizes.update({35: 12, 36: 12})
     events = []
     for row in control["events"]:
         if (
@@ -209,7 +220,10 @@ def csound(path, control, config, out, general, *, allow_impacts=False):
         fields = [number(v) for v in row]
         if row[0] == 20:
             continue
-        if row[0] in (32, 34):
+        if row[0] == 32 and allow_frication:
+            # Preserve the noise envelope of legacy environmental scores.
+            fields[0] = "37"
+        elif row[0] in (32, 34):
             if not allow_impacts:
                 continue
             # Old non-vocal scores used 32 for impacts. Send only a modal strike.
@@ -223,7 +237,11 @@ def csound(path, control, config, out, general, *, allow_impacts=False):
     env = os.environ.copy()
     if config.get("csound_env"):
         env.update(config["csound_env"])
-    execute([config["csound"], "-d", "-m0", "-W", "-f", "-o", out, HERE / "native.orc", score], env)
+    orchestra = HERE / "native.orc"
+    if allow_frication:
+        orchestra = path / "environment.orc"
+        orchestra.write_text(csound_orchestra(allow_frication=True))
+    execute([config["csound"], "-d", "-m0", "-W", "-f", "-o", out, orchestra, score], env)
     return sf.read(out, dtype="float64")
 
 
