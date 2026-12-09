@@ -7,7 +7,7 @@ LLM-TTSbench 用双向频谱程序接口评测前沿 LLM 的声音理解与生�
 
 ## 补跑理解实验
 
-六项理解任务的 318 条用例均已随仓库发布整数 CSV 和原始高分辨率 PNG。manifest 中的 `csv_path`、`png_path` 和 `spectrogram` 保存相对路径与校验信息，脚本可直接加载，无需重新处理 WAV。CSV 保持 64 行、40 ms、整数 dB；PNG 为 513 行、4 ms、8-bit 灰度。HF 六个任务目录同步提供相同产物。 [理解评测指南与直接加载命令](understanding_csv/README.md)
+六项理解任务的 318 条用例均已随仓库发布整数 CSV 和原始高分辨率 PNG。manifest 中的 `csv_path`、`png_path` 和 `spectrogram` 保存相对路径与校验信息，脚本可直接加载，无需重新处理 WAV。CSV 保持 64 行、40 ms、整数 dB；PNG 为 513 行、4 ms、8-bit 灰度。HF 六个任务目录同步提供相同产物。 [理解评测指南与直接加载命令](understanding_csv/README.md) · [六任务正式评分协议](docs/understanding-scoring.md)
 
 ## 补跑生成实验
 

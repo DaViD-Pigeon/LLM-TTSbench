@@ -28,6 +28,9 @@ SED_ONSET_S = 0.20
 MUSIC_ONSET_S = 0.05
 OFFSET_FRACTION = 0.20
 TIMING_EPSILON = 1e-9
+SCORING_VERSION = "understanding-fixed-v1"
+TASK_COUNTS = {"asr": 50, "speech_qa": 68, "event_classification": 50,
+               "event_detection": 50, "audio_qa": 50, "music_transcription": 50}
 
 
 def unique_object(items: list[tuple]) -> dict:
@@ -206,6 +209,7 @@ def score_case(case: dict, response: dict) -> dict:
         "stratum": subtask,
         "pair_id": case.get("pair_id"),
         "pair_member": case.get("pair_member"),
+        "question_mode": case.get("question_mode"),
         "response_status": response["status"],
         "finish_reason": response.get("finish_reason"),
         "parse_status": parse_status,
@@ -284,17 +288,58 @@ def summarize_task(task: str, rows: list[dict]) -> dict:
         return {"overall": overall, "by_reference_label": breakdown,
                 "macro_recall": ratio(sum(row["accuracy"] for row in breakdown.values()), len(breakdown))}
     public_scores = [breakdown[name]["accuracy"] for name in ("yes_no", "one_word") if name in breakdown]
+    question_types = defaultdict(list)
+    for row in rows:
+        name = "spoken_mcq" if row.get("question_mode") == "spoken_mcq" else row["stratum"]
+        question_types[name].append(row["score"]["correct"])
+    types = {name: accuracy(values) for name, values in sorted(question_types.items())}
+    rates = [types[name]["accuracy"] for name in ("yes_no", "one_word", "spoken_mcq") if name in types]
     return {"overall": overall, "by_stratum": breakdown,
-            "public_macro_accuracy": ratio(sum(public_scores), len(public_scores))}
+            "public_macro_accuracy": ratio(sum(public_scores), len(public_scores)),
+            "by_question_type": types, "three_type_macro_accuracy": sum(rates) / 3 if len(rates) == 3 else None}
 
 
 def asr_case(case: dict) -> dict:
     """Accept released ASR rows as well as the original understanding case list."""
+    case = {**case, "case_id": case.get("case_id", case.get("id"))}
+    if not isinstance(case["case_id"], str) or not case["case_id"]:
+        raise ValueError("Every manifest row must have a nonempty case_id or id")
     if case.get("task") == "asr" or Path(case.get("gt_audio", "")).parts[:1] == ("asr",):
         lang = speech_language(case.get("stratum", case.get("language")))
         return {**case, "task": "asr", "case_id": case.get("case_id", case.get("id")),
                 "stratum": lang}
     return case
+
+
+def formal_task_score(task: str, cases: list[dict], rows: list[dict], metrics: dict) -> dict:
+    """Fixed full-task score; partial metrics remain available for diagnosis."""
+    missing = sorted({c["case_id"] for c in cases} - {r["case_id"] for r in rows})
+    expected = TASK_COUNTS[task]
+    complete = len(cases) == expected and not missing
+    rate = None
+    if complete:
+        if task == "asr":
+            complete = Counter(c["stratum"] for c in cases) == {"en": 28, "zh": 22}
+            rate = metrics["score"] / 100 if metrics["score"] is not None else None
+        elif task == "speech_qa":
+            complete = metrics["complete_pairs"]["count"] == 34 and metrics["incomplete_pair_count"] == 0
+            rate = metrics["complete_pairs"]["accuracy"]
+        elif task == "event_classification":
+            complete = len(metrics["by_reference_label"]) == 10
+            rate = metrics["macro_recall"]
+        elif task == "event_detection":
+            rate = metrics["micro"]["f1"]
+        elif task == "audio_qa":
+            complete = {k: v["count"] for k, v in metrics["by_question_type"].items()} == {
+                "yes_no": 27, "one_word": 16, "spoken_mcq": 7}
+            rate = metrics["three_type_macro_accuracy"]
+        elif task == "music_transcription":
+            complete = Counter(c["stratum"] for c in cases) == {"mono": 25, "duo": 25}
+            rate = metrics["pitch_onset"]["f1"]
+    return {"complete": complete, "task_score": 100 * rate if complete and rate is not None else None,
+            "expected_cases": expected, "manifest_cases": len(cases), "processed_cases": len(rows),
+            "unrecorded_case_ids": missing,
+            "valid_output_rate": sum(r["parse_status"] == "valid" for r in rows) / expected if complete else None}
 
 
 def score_results(cases: list[dict], responses: list[dict]) -> tuple[list[dict], dict]:
@@ -319,7 +364,7 @@ def score_results(cases: list[dict], responses: list[dict]) -> tuple[list[dict],
         groups[group].append(row)
 
     summary = {
-        "scoring_version": "pilot_v2",
+        "scoring_version": SCORING_VERSION,
         "manifest_cases": len(cases),
         "scoring_policy": {
             "unrecorded_cases": "excluded_from_metrics",
@@ -351,6 +396,8 @@ def score_results(cases: list[dict], responses: list[dict]) -> tuple[list[dict],
             metrics["unrecorded_case_ids"] = missing
             if missing:
                 metrics["score"] = None
+        for task, entry in task_metrics.items():
+            entry.update(formal_task_score(task, [c for c in cases if c["task"] == task], tasks[task], entry["metrics"]))
         summary["groups"].append({
             **dict(zip(GROUP_FIELDS, key)), **quality(rows),
             "unrecorded_manifest_case_ids": sorted(by_id.keys() - {row["case_id"] for row in rows}),

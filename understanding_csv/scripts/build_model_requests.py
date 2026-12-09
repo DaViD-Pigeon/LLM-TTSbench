@@ -5,7 +5,7 @@ no audio processing and makes no model calls.
 
 Usage:
   python scripts/build_model_requests.py --cases cases.jsonl --artifacts artifacts.jsonl \
-      --representation text --prompt-style minimal --out requests.jsonl
+      --representation text --prompt-style transform --out requests.jsonl
 """
 
 from __future__ import annotations
@@ -16,6 +16,8 @@ import hashlib
 import json
 from pathlib import Path
 
+
+DEFAULT_PROMPT_STYLE = "transform"
 
 SYSTEM = (
     "Use the supplied spectrogram as the evidence for your answer. Follow the task "
@@ -173,7 +175,8 @@ def read_text_matrix(artifact: dict) -> str:
     return "\n".join(",".join(map(str, row)) for row in matrix)
 
 
-def build_request(case: dict, artifact: dict, representation: str, style: str) -> dict:
+def build_request(case: dict, artifact: dict, representation: str,
+                  style: str = DEFAULT_PROMPT_STYLE) -> dict:
     task = case["task"]
     if task not in TASKS:
         raise ValueError(f"unknown task {task}")
@@ -267,6 +270,7 @@ def build_request(case: dict, artifact: dict, representation: str, style: str) -
         "system_text": SYSTEM,
         "user_text": user_text,
         "image_path": image_path,
+        **({"image_sha256": hashlib.sha256(checked_bytes(artifact, "png")).hexdigest()} if representation == "image" else {}),
     }
 
 
@@ -279,7 +283,9 @@ def main() -> None:
                         help="Base for relative CSV/PNG paths; defaults to the manifest's directory. "
                              "For HF task manifests, use the downloaded HF repository root.")
     parser.add_argument("--representation", choices=("text", "image"), required=True)
-    parser.add_argument("--prompt-style", choices=("minimal", "axes", "transform", "explained", "timing"), required=True)
+    parser.add_argument("--prompt-style", choices=("minimal", "axes", "transform", "explained", "timing"),
+                        default=DEFAULT_PROMPT_STYLE,
+                        help="Prompt style (default: transform; other styles are for ablations)")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
 
