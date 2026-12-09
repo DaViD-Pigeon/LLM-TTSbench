@@ -25,6 +25,13 @@ starts with the 300 cases selected for audio understanding on 2026-12-08 and add
 - [dataset_info.json](dataset_info.json) records the full study inventory, selection counts, source license status, and manifest hashes.
 - [LICENSES.md](LICENSES.md) documents source terms and attribution. Refer to the per-record license and credit in the manifest or index.
 - [SHA256SUMS](SHA256SUMS) covers the distributed files. From this directory, run `sha256sum -c SHA256SUMS` to verify them.
+- All 318 records include `csv_path`, `png_path`, and `spectrogram` metadata with dimensions, coordinates, and SHA-256. Paths are relative to this directory. The same metadata is indexed in [spectrograms.jsonl](spectrograms.jsonl). Assets are stored under `spectrograms/text/` and `spectrograms/png/` and can be loaded without the WAVs.
+
+## Precomputed model inputs
+
+The original CSV protocol is unchanged: 16 kHz mono audio, 1,024-sample periodic Hann window, 64-sample hop, centered STFT with zero padding, and a full-scale-sinusoid dB reference. Mean power pooling over eight frequency bins and ten frames produces 64 frequency rows at 125 Hz / 40 ms steps. The final band includes Nyquist; the final time block uses only remaining frames. Values are clipped to [-80, 0] dB, rounded to integers, and saved as headerless CSV.
+
+PNG uses the unpooled STFT: 513 frequency rows, 15.625 Hz per row and 4 ms per column. It is an 8-bit grayscale image with black at -80 dB and white at 0 dB, low frequencies at the bottom, no labels and no contrast normalization. A 10-second clip is 2500 pixels wide and 513 high. PNG preserves more acoustic detail than CSV and serves as a high-resolution visual reference, not a matched-information control. Provider-side image resizing should be recorded separately.
 
 ## Evaluation
 
@@ -32,15 +39,12 @@ The 34 SLURP pairs use identical questions and choices for A and B with distinct
 
 Use `gt` for scoring. Reference event and note times are relative to the start of each WAV. For `question_mode=spoken_mcq`, the question and choices are in the audio, and the manifest transcript supports auditing and grading. The full set contains 25 direct prompt-pilot cases, 8 other cases from the same source groups, and 285 source-disjoint cases, recorded as `pilot_exposure`.
 
-Install the dependencies, then render the 318 bundled WAVs and build text prompts from the repository root.
+Build text or image requests directly from the released manifest. The request builder checks asset hashes and never reads `gt` or the original WAV. No audio-processing dependencies are needed for this step.
 
 ```bash
-python -m pip install -r understanding_csv/requirements.txt
-python understanding_csv/scripts/render_pilot_spectrograms.py \
-  --cases understanding_csv/dataset/bundled_cases.jsonl \
-  --audio-root understanding_csv/dataset --out /tmp/llmtts-artifacts
 python understanding_csv/scripts/build_model_requests.py \
   --cases understanding_csv/dataset/bundled_cases.jsonl \
-  --artifacts /tmp/llmtts-artifacts/artifacts.jsonl \
   --representation text --prompt-style transform --out /tmp/llmtts-requests.jsonl
 ```
+
+Use `--representation image` for PNG. To reproduce or audit the release, install `understanding_csv/requirements.txt` and run `python understanding_csv/scripts/prepare_dataset_spectrograms.py` (or add `--verify-only` to check the existing files). See the [understanding guide](../README.md) for HF download and path resolution examples.

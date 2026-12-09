@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import hashlib
 import json
 from pathlib import Path
 
@@ -110,6 +111,35 @@ def read_jsonl(path: Path) -> list[dict]:
         return [json.loads(line) for line in handle if line.strip()]
 
 
+def checked_bytes(artifact: dict, kind: str) -> bytes:
+    path = Path(artifact[f"{kind}_path"])
+    contents = path.read_bytes()
+    expected = artifact.get(f"{kind}_sha256")
+    if expected and hashlib.sha256(contents).hexdigest() != expected:
+        raise ValueError(f"{path}: SHA-256 differs from artifact metadata")
+    return contents
+
+
+def manifest_artifact(case: dict, asset_root: Path) -> dict:
+    """Load a published case's precomputed assets without opening its WAV."""
+    if not all(key in case for key in ("spectrogram", "csv_path", "png_path")):
+        raise ValueError(f"{case.get('case_id', case.get('id'))}: missing precomputed spectrogram fields; "
+                         "use a published manifest or supply --artifacts")
+    return resolve_artifact({
+        **case["spectrogram"],
+        "case_id": case.get("case_id", case.get("id")),
+        "text_path": case["csv_path"],
+        "png_path": case["png_path"],
+    }, asset_root)
+
+
+def resolve_artifact(artifact: dict, asset_root: Path) -> dict:
+    result = dict(artifact)
+    for key in ("text_path", "png_path"):
+        result[key] = str((asset_root / result[key]).resolve())
+    return result
+
+
 def legacy_matrix(source: str) -> list[list[int]]:
     """Read a previously saved literal matrix without executing its Python wrapper."""
     nodes = ast.parse(source).body
@@ -123,7 +153,7 @@ def legacy_matrix(source: str) -> list[list[int]]:
 
 def read_text_matrix(artifact: dict) -> str:
     path = Path(artifact["text_path"])
-    source = path.read_text(encoding="utf-8").strip()
+    source = checked_bytes(artifact, "text").decode("utf-8").strip()
     legacy = artifact.get("text_encoding") is None and source.startswith("def draw(")
     if legacy:
         matrix = legacy_matrix(source)
@@ -157,7 +187,8 @@ def build_request(case: dict, artifact: dict, representation: str, style: str) -
         template, schema = TASKS[task]
         options = case.get("options")
         values = {
-            "language": case.get("language", "the specified language"),
+            "language": {"en": "English", "zh": "Mandarin Chinese"}.get(
+                case.get("language"), case.get("language", "the specified language")),
             "question": case.get("question", ""),
             "options": json.dumps(options, ensure_ascii=False) if options is not None else "[]",
         }
@@ -198,6 +229,7 @@ def build_request(case: dict, artifact: dict, representation: str, style: str) -
         path = Path(artifact["png_path"])
         if not path.is_file():
             raise FileNotFoundError(path)
+        checked_bytes(artifact, "png")
         payload = ""
         prefix = IMAGE_INPUT
         image_path = str(path)
@@ -241,14 +273,26 @@ def build_request(case: dict, artifact: dict, representation: str, style: str) -
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cases", type=Path, required=True)
-    parser.add_argument("--artifacts", type=Path, required=True)
+    parser.add_argument("--artifacts", type=Path,
+                        help="Optional legacy artifact index; published cases embed their own metadata.")
+    parser.add_argument("--asset-root", type=Path,
+                        help="Base for relative CSV/PNG paths; defaults to the manifest's directory. "
+                             "For HF task manifests, use the downloaded HF repository root.")
     parser.add_argument("--representation", choices=("text", "image"), required=True)
     parser.add_argument("--prompt-style", choices=("minimal", "axes", "transform", "explained", "timing"), required=True)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
 
-    artifacts = {row["case_id"]: row for row in read_jsonl(args.artifacts)}
     cases = read_jsonl(args.cases)
+    # Hugging Face uses id; the source inventory uses case_id. Both carry task.
+    cases = [{**case, "case_id": case.get("case_id", case.get("id"))} for case in cases]
+    if args.artifacts:
+        asset_root = args.asset_root or args.artifacts.resolve().parent
+        artifacts = {row["case_id"]: resolve_artifact(row, asset_root)
+                     for row in read_jsonl(args.artifacts)}
+    else:
+        asset_root = args.asset_root or args.cases.resolve().parent
+        artifacts = {case["case_id"]: manifest_artifact(case, asset_root) for case in cases}
     requests = [
         build_request(case, artifacts[case["case_id"]], args.representation, args.prompt_style)
         for case in cases

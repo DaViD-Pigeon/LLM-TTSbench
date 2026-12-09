@@ -16,25 +16,28 @@
 | 音乐转录 `music_transcription` | 50 | 50 | MIDI 音高、起止时间、声部 |
 | **合计** | **318** | **318** | |
 
-`dataset/cases.jsonl` 为完整定稿清单，包含任务、相对 WAV 路径、校验和、可公开题面和 `gt` 评分真值。`dataset/bundled_cases.jsonl` 同样包含全部 318 条，可直接用于 WAV 的渲染和调用。 [数据卡](dataset/README.md) · [A/B 配对索引](dataset/speech_qa_pairs.csv) · [音频发布清单](dataset/distribution.json)
+`dataset/cases.jsonl` 和 `dataset/bundled_cases.jsonl` 都包含完整 318 条，以及预生成的 `csv_path`、`png_path` 和 `spectrogram` 元数据。路径相对于清单所在的 `dataset/`；元数据保存尺寸、坐标、编码版本和 SHA-256。直接构造请求即可，无需读取 WAV 或重新计算 STFT。`gt` 只供评分。 [数据卡](dataset/README.md) · [A/B 配对索引](dataset/speech_qa_pairs.csv) · [音频发布清单](dataset/distribution.json)
 
 ## 架构
 
 | 模块 | 职责 |
 | --- | --- |
 | [`render_pilot_spectrograms.py`](scripts/render_pilot_spectrograms.py) | 校验 WAV 格式和 SHA-256，导出整数 CSV、灰度 PNG 与频谱坐标。 |
+| [`prepare_dataset_spectrograms.py`](scripts/prepare_dataset_spectrograms.py) | 批量生成发布产物，把相对路径与校验和写回两份题单和索引；`--verify-only` 核验已下载的数据。 |
 | [`build_model_requests.py`](scripts/build_model_requests.py) | 根据任务组装系统消息、频谱说明、题目和输出格式。评分真值留在清单中。 |
 | [`prepare_nuwa_jobs.py`](scripts/prepare_nuwa_jobs.py) | 按用例筛选请求，填写模型、凭据槽位、推理选项和输出 token 上限。 |
 | [`run_nuwa_pilot.py`](scripts/run_nuwa_pilot.py) | 调用 NUWA 的 Chat Completions 接口，保存响应、用量和状态，支持按请求摘要断点续跑。 |
 | [`score_prompt_pilot.py`](scripts/score_prompt_pilot.py) | 校验 JSON 答案，读取真值，输出逐条和分任务指标。 |
 
-数据流从 JSONL 题单开始。编码器读取 WAV，生成频谱文件及其索引。请求构造器把模型可见的题面和频谱写入待调用清单。调用完成后，结果 JSONL 可用于离线评分。全语音问答的情境、题目和选项随录音输入。
+数据流从 JSONL 题单开始。发布时由编码器读取 WAV，生成频谱文件及其索引；调用时请求构造器直接加载 manifest 指定的 CSV/PNG 并核验 SHA-256，把模型可见的题面和频谱写入待调用清单。调用完成后，结果 JSONL 可用于离线评分。全语音问答的情境、题目和选项随录音输入。
 
 ## 频谱编码与 Prompt
 
 编码器读取 16 kHz 单声道 PCM16 WAV。对边界补零后，用 1,024 点 Hann 窗与 64 样本帧移计算单边 STFT，得到 513 个非负频率格。文本模式每 8 个频率格和 10 帧平均功率，再以满幅正弦为参照转为 dB，裁到 −80 至 0 dB 并取整。末频带包含 8 kHz，末时间块使用剩余帧。
 
 CSV 共 64 行，频率由低到高，行起点相隔 125 Hz，列起点相隔 40 ms。例如，零起始索引 `matrix[4][25]` 对应约 500–625 Hz 和 1.000–1.040 秒。图像模式发送原始分辨率灰度 PNG，纵向由下往上每格 15.625 Hz，横向每帧 4 ms。
+
+PNG 从未池化的 STFT 直接生成，固定高度 513 像素，宽度为 `ceil(样本数 / 64)`；10 秒录音为 2500 × 513。黑色为 −80 dB，白色为 0 dB，采用 8-bit 灰度，约 0.314 dB/级，无坐标轴、文字或自动对比度调整。CSV 为 `64 × ceil(STFT 帧数 / 10)`，无表头，整数值 −80 至 0。PNG 保留了比 CSV 更多的时频信息，定位为高分辨率视觉参考，不作为等信息量的模态对照；模型供应商可能另行缩放图像，调用时应记录实际图像处理配置。
 
 `--prompt-style transform` 随请求提供编码流程、坐标、dB 范围与任务的 JSON 输出格式。`explained` 另附读谱提示。`minimal` 只有基础输入说明和任务要求，`axes` 加入坐标说明。`timing` 增加时序要求，用于只包含声事件检测或音乐转录的题单。 [Prompt 源文件](scripts/build_model_requests.py)
 
@@ -45,7 +48,7 @@ CSV 共 64 行，频率由低到高，行起点相隔 125 Hz，列起点相隔 4
 | 命令 | 用途 |
 | --- | --- |
 | `python scripts/render_pilot_spectrograms.py --cases <manifest> --audio-root <dir> --out <dir>` | 生成频谱和产物清单。 |
-| `python scripts/build_model_requests.py --cases <manifest> --artifacts <jsonl> --representation text --prompt-style transform --out <jsonl>` | 离线组装 Prompt。用 `--representation image` 可切换为 PNG 输入。 |
+| `python scripts/build_model_requests.py --cases <manifest> --representation text --prompt-style transform --out <jsonl>` | 从已发布题单加载 CSV 并离线组装 Prompt；`image` 加载 PNG。旧的独立产物索引仍可通过 `--artifacts` 指定。 |
 | `python scripts/prepare_nuwa_jobs.py --requests <jsonl> --model <id> --case-id <id> --out <jsonl>` | 把模型配置写入调用清单。`--case-id` 可重复使用，省略时使用全部请求。 |
 | `python scripts/run_nuwa_pilot.py --jobs <jsonl> --out <jsonl>` | 发起推理并归档结果。 |
 | `python scripts/score_prompt_pilot.py --cases <manifest> --results <jsonl> --out <dir>` | 对存档结果评分。`--results` 可传多份用例互不冲突的结果。 |
@@ -55,10 +58,12 @@ CSV 共 64 行，频率由低到高，行起点相隔 125 Hz，列起点相隔 4
 下列目录与文件名对应快速开始中的参数。频谱文件名包含用例 ID 和内容哈希前 16 位。
 
 ```text
-rendered/
-  artifacts.jsonl
-  text/<case_id>-<hash>.csv
-  png/<case_id>-<hash>.png
+dataset/
+  cases.jsonl
+  bundled_cases.jsonl
+  spectrograms.jsonl
+  spectrograms/text/<case_id>-<hash>.csv
+  spectrograms/png/<case_id>-<hash>.png
 runs/
   requests.jsonl
   jobs.jsonl
@@ -70,7 +75,7 @@ runs/
 
 | 文件 | 记录内容 |
 | --- | --- |
-| `artifacts.jsonl` | 每条 WAV 的编码版本、时长、矩阵形状、坐标、产物路径和校验和。 |
+| `dataset/spectrograms.jsonl` | 每条 WAV 的编码版本、时长、矩阵形状、坐标、相对于 `dataset/` 的产物路径和校验和；相同元数据也嵌入两份题单。 |
 | `requests.jsonl` | 提交前可预览的系统消息、用户消息、表示与 Prompt 版本。 |
 | `jobs.jsonl` | 所选请求及模型 ID、凭据槽位和输出上限。 |
 | `results.jsonl` | 请求摘要、HTTP 状态、网关模型 ID、答案、结束原因、用量以及保留的响应内容。 |
@@ -81,22 +86,35 @@ runs/
 
 ## 快速开始
 
-在支持 POSIX 的环境中，从仓库根目录进入本目录。先离线生成随附录音的频谱与 Prompt，再选一条英文转写用例检查调用和评分链路。
+在支持 POSIX 的环境中，从仓库根目录进入本目录。直接读取已随仓库发布的频谱组装 Prompt，再选一条英文转写用例检查调用和评分链路。
 
 ```bash
 cd understanding_csv
 python -m pip install -r requirements.txt
 
-python scripts/render_pilot_spectrograms.py \
-  --cases dataset/bundled_cases.jsonl --audio-root dataset --out rendered
 python scripts/build_model_requests.py \
-  --cases dataset/bundled_cases.jsonl --artifacts rendered/artifacts.jsonl \
+  --cases dataset/bundled_cases.jsonl \
   --representation text --prompt-style transform --out runs/requests.jsonl
+python scripts/build_model_requests.py \
+  --cases dataset/bundled_cases.jsonl \
+  --representation image --prompt-style transform --out runs/image-requests.jsonl
 python scripts/prepare_nuwa_jobs.py \
   --requests runs/requests.jsonl --case-id ASR-029 \
   --model gpt-5.6-sol --key-slot 1 --reasoning-effort low \
   --out runs/jobs.jsonl
 ```
+
+HF 数据集 [hwprojectteam/Code2Audio_TestSet](https://huggingface.co/datasets/hwprojectteam/Code2Audio_TestSet) 的六个理解任务目录也提供同样的文件。HF `manifest.jsonl` 的 `csv_path`、`png_path` 相对于下载后的 HF 仓库根目录；使用 `--asset-root` 指定该目录。构造请求不需要下载 `gt_wavs/`：
+
+```bash
+hf download hwprojectteam/Code2Audio_TestSet --repo-type dataset \
+  --include 'asr/manifest.jsonl' --include 'asr/spectrograms/**' --local-dir /tmp/code2audio
+python scripts/build_model_requests.py \
+  --cases /tmp/code2audio/asr/manifest.jsonl --asset-root /tmp/code2audio \
+  --representation image --prompt-style transform --out runs/hf-asr-images.jsonl
+```
+
+仅在更新数据或复现编码时运行 `python scripts/prepare_dataset_spectrograms.py`。核验下载后的全部 WAV/CSV/PNG、尺寸和发布清单，运行 `python scripts/prepare_dataset_spectrograms.py --verify-only`。
 
 `runs/jobs.jsonl` 中的 `system_text` 和 `user_text` 是本例实际提交的消息。启动调用时，终端按提示读取两行隐藏输入。无交互运行通过 `NUWA_API_KEY_1` 和 `NUWA_API_KEY_2` 注入凭据，`--key-slot` 选择对应槽位。
 

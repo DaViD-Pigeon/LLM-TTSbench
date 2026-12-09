@@ -4,7 +4,7 @@
   "case_count": 318,
   "selection_exported_at": "2026-12-08T09:56:16.945Z",
   "candidate_manifest_sha256": "eff44da703fb6eabf4a2a8d0939c177731b78dbd0d8828fedbdcd2c3d2cd6832",
-  "case_manifest_sha256": "4b6f733c53d229d2405718282da4a40d63ced6b9cdf050065df99be553d5a638",
+  "case_manifest_sha256": "933c6bf2f957d01119c3c4293250e6db1b93bdc936db22d5ce224f2bf7bd575c",
   "audio_format": {
     "container": "wav",
     "encoding": "PCM16",
@@ -120,5 +120,37 @@
     "MUSIC_TRANSCRIPTION_URMP-048",
     "MUSIC_TRANSCRIPTION_URMP-049",
     "MUSIC_TRANSCRIPTION_URMP-050"
-  ]
+  ],
+  "bundled_manifest_sha256": "933c6bf2f957d01119c3c4293250e6db1b93bdc936db22d5ce224f2bf7bd575c",
+  "spectrogram_assets": {
+    "representation_version": "pilot_stft_csv_v2",
+    "case_count": 318,
+    "csv_count": 318,
+    "png_count": 318,
+    "path_base": "directory containing cases.jsonl",
+    "artifact_manifest": "spectrograms.jsonl",
+    "artifact_manifest_sha256": "5c55e637442994b613c2c50f6b0f191687ed7805c30684ea46a1bd11882988a2",
+    "csv": {
+      "frequency_rows": 64,
+      "frequency_step_hz": 125,
+      "time_step_s": 0.04,
+      "db_range": [
+        -80,
+        0
+      ],
+      "db_step": 1,
+      "header": false
+    },
+    "png": {
+      "frequency_rows": 513,
+      "frequency_step_hz": 15.625,
+      "time_step_s": 0.004,
+      "mode": "L",
+      "db_range": [
+        -80,
+        0
+      ],
+      "pooled": false
+    }
+  }
 }
