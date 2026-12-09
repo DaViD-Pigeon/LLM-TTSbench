@@ -9,15 +9,20 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 import unicodedata
 from collections import Counter, defaultdict
 from pathlib import Path
 
 from build_model_requests import read_jsonl
 
+# Preserve the existing direct-script CLI when run from understanding_csv/.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from evaluation.asr.scoring import aggregate as aggregate_asr, score_transcript
+from evaluation.text_errors import TEXT_PROTOCOL, language as speech_language
+
 
 GROUP_FIELDS = ("model", "representation", "prompt_style")
-ERROR_FIELDS = ("substitutions", "deletions", "insertions")
 COUNT_FIELDS = ("tp", "fp", "fn")
 SED_ONSET_S = 0.20
 MUSIC_ONSET_S = 0.05
@@ -110,39 +115,12 @@ def normalize_words(text: str) -> list[str]:
     ).split()
 
 
-def edit_counts(reference: list[str], hypothesis: list[str]) -> dict:
-    # Resolve equal-cost alignments in substitution, deletion, insertion order.
-    previous = [(0, 0, j) for j in range(len(hypothesis) + 1)]
-    for i, ref in enumerate(reference, start=1):
-        current = [(0, i, 0)]
-        for j, hyp in enumerate(hypothesis, start=1):
-            sub, delete, insert = previous[j - 1]
-            if ref == hyp:
-                current.append((sub, delete, insert))
-                continue
-            d_sub, d_del, d_ins = previous[j]
-            i_sub, i_del, i_ins = current[j - 1]
-            current.append(min(
-                (sub + 1, delete, insert), (d_sub, d_del + 1, d_ins), (i_sub, i_del, i_ins + 1),
-                key=sum,
-            ))
-        previous = current
-    return dict(zip(ERROR_FIELDS, previous[-1]))
-
-
 def ratio(numerator: float, denominator: int) -> float | None:
     return numerator / denominator if denominator else None
 
 
-def with_error_rate(counts: dict) -> dict:
-    return {**counts, "error_rate": ratio(sum(counts[k] for k in ERROR_FIELDS), counts["reference_units"])}
-
-
 def score_asr(reference: str, hypothesis: str, language: str) -> dict:
-    ref, hyp = normalize_words(reference), normalize_words(hypothesis)
-    if language == "zh":
-        ref, hyp = list("".join(ref)), list("".join(hyp))
-    return with_error_rate({**edit_counts(ref, hyp), "reference_units": len(ref)})
+    return score_transcript(reference, hypothesis, language)
 
 
 def temporal_counts(reference: list[dict], prediction: list[dict], label: str, onset: float,
@@ -270,11 +248,7 @@ def summarize_task(task: str, rows: list[dict]) -> dict:
     scores = [row["score"] for row in rows]
     strata = by_stratum(rows)
     if task == "asr":
-        return {"by_language": {
-            language: {"metric": "wer" if language == "en" else "cer", "cases": len(group),
-                       **with_error_rate(sum_counts(group, (*ERROR_FIELDS, "reference_units")))}
-            for language, group in sorted(strata.items())
-        }}
+        return aggregate_asr(scores)
     if task == "speech_qa":
         pairs = defaultdict(list)
         for row in rows:
@@ -314,7 +288,17 @@ def summarize_task(task: str, rows: list[dict]) -> dict:
             "public_macro_accuracy": ratio(sum(public_scores), len(public_scores))}
 
 
+def asr_case(case: dict) -> dict:
+    """Accept released ASR rows as well as the original understanding case list."""
+    if case.get("task") == "asr" or Path(case.get("gt_audio", "")).parts[:1] == ("asr",):
+        lang = speech_language(case.get("stratum", case.get("language")))
+        return {**case, "task": "asr", "case_id": case.get("case_id", case.get("id")),
+                "stratum": lang}
+    return case
+
+
 def score_results(cases: list[dict], responses: list[dict]) -> tuple[list[dict], dict]:
+    cases = [asr_case(case) for case in cases]
     by_id = {case["case_id"]: case for case in cases}
     if len(cases) != len(by_id):
         raise ValueError("Duplicate case_id in the case manifest")
@@ -335,14 +319,15 @@ def score_results(cases: list[dict], responses: list[dict]) -> tuple[list[dict],
         groups[group].append(row)
 
     summary = {
-        "scoring_version": "pilot_v1",
+        "scoring_version": "pilot_v2",
         "manifest_cases": len(cases),
         "scoring_policy": {
             "unrecorded_cases": "excluded_from_metrics",
             "failed_asr_response": "empty_transcript",
             "failed_exact_match_response": "incorrect",
             "failed_timed_list_response": "empty_prediction",
-            "text_normalization": "Unicode NFKC, casefold, punctuation and spacing normalization",
+            "asr_text_protocol": TEXT_PROTOCOL,
+            "exact_match_text_normalization": "Unicode NFKC, casefold, punctuation and spacing normalization",
             "sed_onset_tolerance_s": SED_ONSET_S,
             "sed_min_offset_tolerance_s": SED_ONSET_S,
             "music_onset_tolerance_s": MUSIC_ONSET_S,
@@ -356,11 +341,20 @@ def score_results(cases: list[dict], responses: list[dict]) -> tuple[list[dict],
         tasks = defaultdict(list)
         for row in rows:
             tasks[row["task"]].append(row)
+        task_metrics = {task: {**quality(group), "metrics": summarize_task(task, group)}
+                        for task, group in sorted(tasks.items())}
+        if "asr" in task_metrics:
+            recorded = {row["case_id"] for row in tasks["asr"]}
+            missing = sorted(case["case_id"] for case in cases
+                             if case["task"] == "asr" and case["case_id"] not in recorded)
+            metrics = task_metrics["asr"]["metrics"]
+            metrics["unrecorded_case_ids"] = missing
+            if missing:
+                metrics["score"] = None
         summary["groups"].append({
             **dict(zip(GROUP_FIELDS, key)), **quality(rows),
             "unrecorded_manifest_case_ids": sorted(by_id.keys() - {row["case_id"] for row in rows}),
-            "tasks": {task: {**quality(group), "metrics": summarize_task(task, group)}
-                      for task, group in sorted(tasks.items())},
+            "tasks": task_metrics,
         })
     return scored, summary
 

@@ -1,8 +1,9 @@
-# 六个生成任务的评测算子
+# 生成任务与 ASR 的评测算子
 
 | 任务 | 测量 | Python 入口 |
 | --- | --- | --- |
-| 基础 TTS | 英文 WER、中文 CER、DNSMOS-BAK、NISQA-MOS、UTMOSv2 | `evaluation.tts.asr`、`evaluation.tts.quality` |
+| 基础 TTS | 英文 WER、中文 CER、DNSMOS-BAK、NISQA-MOS、UTMOSv2 | `evaluation.text_errors`、`evaluation.tts.asr`、`evaluation.tts.quality` |
+| 理解 ASR | 英文语料级 WER、中文语料级 CER；两种语言等权 | `evaluation.text_errors`、`evaluation.asr.scoring`、`evaluation.asr.overall_score` |
 | InstructTTS | 复用语音识别和音质算子，增加 APS 声学测量、单条听审、DeEAR 表现力 | `evaluation.instruct_tts.controls`、`evaluation.instruct_tts.review.listen`、`evaluation.instruct_tts.deear` |
 | 歌声合成 | 歌词 CER、ROSVOT 音高、Essentia 声线、SingMOS、AudioBox CE | `evaluation.singing`、`evaluation.rosvot`、`AudioScorers.svs_voice_gender`、`singmos`、`aesthetic` |
 | 给谱器乐 | YourMT3+ 转录、严格音符 F1、音高与起音 F1、目标乐器覆盖率、AudioBox PQ/CE | `evaluation.yourmt3_worker`、`AudioScorers.instruments`、`evaluation.instrument_scoring.adherence_evidence`、`AudioScorers.aesthetic` |
@@ -12,6 +13,8 @@
 各任务的整批计分入口和版本见[交接指南](experiment-guide.md#各任务评分入口)。其中环境声与给谱器乐的历史表使用专门的汇总公式。[TTA 复算](tta-scoring.md) · [给谱器乐复算](instrument-scoring.md)
 
 ## 单独测量一段音频
+
+ASR 与 TTS 共用文本归一化及编辑计数，ASR 不计算中文 WER。任务包和命令分别为 `evaluation/asr/`、`python -m evaluation.asr`，与 TTS 对齐。旧理解入口保留为转调层。[ASR 协议与文件组织](asr-scoring.md)
 
 ```python
 from evaluation.backends import AudioScorers

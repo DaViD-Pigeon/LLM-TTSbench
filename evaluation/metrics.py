@@ -4,62 +4,18 @@ import math
 import re
 import unicodedata
 from collections import Counter
-from functools import lru_cache
 
-from llm_ttsbench.chat import model_text
+from evaluation.text_errors import LANGUAGES, edit_distance, language, text_error_rate, tokens
 
 from .tts import PROTOCOL_V2
 
-LANGUAGES = ("en", "zh")
-
-
-def language(name):
-    key = str(name).casefold()
-    aliases = {
-        "en": "en",
-        "english": "en",
-        "zh": "zh",
-        "chinese": "zh",
-        "mandarin": "zh",
-        "中文": "zh",
-    }
-    if key not in aliases:
-        raise ValueError(f"Expected zh or en, got {name}")
-    return aliases[key]
-
-
-@lru_cache(maxsize=1)
-def english_normalizer():
-    from transformers.models.whisper.english_normalizer import EnglishTextNormalizer
-
-    return EnglishTextNormalizer({})
-
-
-def tokenized(text, lang):
-    text = unicodedata.normalize("NFKC", model_text(text)).casefold().replace("’", "'")
-    text = re.sub(r"\[(inaudible|unclear)\]", " ", text)
-    if text.strip() == "unknown":
-        return []
-    if language(lang) == "zh":
-        return [c for c in text if c.isalnum()]
-    return english_normalizer()(text).split()
+# Compatibility names: generation and understanding use the same speech rules.
+tokenized = tokens
 
 
 def edit_counts(target, prediction, lang):
-    gold, hyp = tokenized(target, lang), tokenized(prediction, lang)
-    if not gold:
-        raise ValueError("A nonempty reference transcript is required")
-    return edit_distance(gold, hyp), len(gold)
-
-
-def edit_distance(gold, hyp):
-    previous = list(range(len(hyp) + 1))
-    for i, a in enumerate(gold, 1):
-        row = [i]
-        for j, b in enumerate(hyp, 1):
-            row.append(min(previous[j] + 1, row[-1] + 1, previous[j - 1] + (a != b)))
-        previous = row
-    return previous[-1]
+    counts = text_error_rate(target, prediction, lang)
+    return counts["edits"], counts["units"]
 
 
 def finite(value):

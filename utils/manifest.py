@@ -1,4 +1,4 @@
-"""Load runtime manifests and the six published Code2Audio generation manifests."""
+"""Load runtime manifests, published generation/ASR data and source ASR cases."""
 from functools import lru_cache
 import hashlib
 import json
@@ -6,6 +6,7 @@ from pathlib import Path, PurePosixPath
 import re
 
 from prompts import direction
+from evaluation.text_errors import language
 from utils.run_archive import INTERNAL_TASK, case_id, component
 
 
@@ -16,6 +17,11 @@ def _tta_ids():
 
 def _release_row(row, path):
     if "task" in row:
+        if row["task"] == "asr" and "input" not in row:
+            return {**row, "id": row.get("id", row["case_id"]),
+                    "input": {"audio": row["audio_path"],
+                              "language": language(row.get("language", row.get("stratum")))},
+                    "reference": {"text": row["gt"]["text"]}}
         if row["task"] == "tta" and row.get("id") in _tta_ids():
             reference = row.get("reference", {})
             if path.parent.name == "manifests" and reference.get("audio", "").startswith("audio/"):
@@ -26,13 +32,19 @@ def _release_row(row, path):
     if len(audio.parts) != 3 or audio.parts[1] != "gt_wavs" or audio.suffix != ".wav":
         raise ValueError("Expected <task>/gt_wavs/<split>#<group>#<number>.wav")
     name = audio.parts[0]
-    task = INTERNAL_TASK[name]
+    task = INTERNAL_TASK.get(name, name)
     match = re.fullmatch(r"(public|private)#([A-Za-z0-9_-]+)#([0-9]{3})", audio.stem)
     if not match or row.get("split", match[1]) != match[1]:
         raise ValueError(f"Invalid release case name: {audio.name}")
     split, group, _ = match.groups()
     reference = {"audio": str(audio.relative_to(name)) if path.parent.name == name else str(audio)}
-    if task == "tts":
+    if task == "asr":
+        lang = language(row.get("language", group))
+        if lang != language(group) or ("stratum" in row and language(row["stratum"]) != lang):
+            raise ValueError("ASR language must agree with the release filename and stratum")
+        fields = {"audio": reference["audio"], "language": lang}
+        reference = {"text": row["gt"]["text"]}
+    elif task == "tts":
         fields = {"text": row["text"], "language": group}
     elif task == "instruct_tts":
         fields = {key: row[key] for key in ("language", "text", "instruction")}
@@ -59,7 +71,12 @@ def load_manifest(path, tasks=None, *, selected_case=None):
         if not line.strip():
             continue
         try:
-            row = _release_row(json.loads(line), path)
+            raw = json.loads(line)
+            # Source understanding manifests contain six tasks; ASR can be selected
+            # without converting the other five source schemas into runtime rows.
+            if tasks and "task" in raw and raw["task"] not in tasks:
+                continue
+            row = _release_row(raw, path)
             task, ident = row["task"], component(row["id"])
             direction(task)
             if not isinstance(row["input"], dict) or not isinstance(row.get("reference", {}), dict):

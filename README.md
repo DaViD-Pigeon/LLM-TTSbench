@@ -83,6 +83,8 @@ python -m evaluation manifests/score_to_instrument.jsonl --model gpt-6.2-astra \
 
 新版协议 `tts-fixed-50-15-15-20-v4` 逐句满分 100。字词准确度占 50 分，英文用 Whisper large-v3 的 WER，中文用 Paraformer-zh 的 CER。DNSMOS-BAK、NISQA MOS 和 UTMOSv2 分别占 15、15 和 20 分。三个音质指标各自从固定量程 [0, 5] 线性映射，超出区间的分数封顶或归零。GT 音频单独评分，作为对照。先逐句计分，再按中英等权聚合。[完整评分协议](docs/basic-tts-scoring.md) · [50 条 GT WAV 和实测分](https://huggingface.co/datasets/hwprojectteam/Code2Audio_TestSet/tree/main/basic_tts)
 
+理解 ASR 与基础 TTS、InstructTTS 的文本错误率共用 `evaluation/text_errors.py`：英文 WER、中文 CER，不计算中文 WER。ASR 的协议、逐条算子、聚合和 CLI 放在与 `evaluation/tts/` 平级的 `evaluation/asr/`。按语言先累计 S/D/I/N，再将英文 WER 和中文 CER 对应的正确度等权汇总。入口为 `python -m evaluation.asr <manifest> --run-dir <run> --out <report>`，也支持已发布的 HF ASR manifest。[ASR 协议、目录及兼容说明](docs/asr-scoring.md)
+
 ```bash
 python -m pip install -e '.[evaluation,tts]'
 python -m evaluation.tts manifests/basic_tts.jsonl --model gpt-6.2-astra --renderer griffin-lim \

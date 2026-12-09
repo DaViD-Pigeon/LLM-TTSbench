@@ -4,7 +4,8 @@ from functools import cached_property
 
 from evaluation.metrics import LANGUAGES, language, macro
 from evaluation.tts import PROTOCOL_V1, PROTOCOL_V2, resolve_protocol
-from evaluation.tts.asr import SeedTTSASR, text_error_rate
+from evaluation.tts.asr import SeedTTSASR
+from evaluation.text_errors import text_error_rate
 from evaluation.tts.overall_score import overall_quality_score, overall_score
 from evaluation.tts.quality import make_quality_scorer
 

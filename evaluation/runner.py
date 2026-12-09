@@ -8,6 +8,7 @@ from pathlib import Path
 
 from evaluation.backends import AudioScorers, ScorerUnavailable
 from evaluation.metrics import component_means, mean
+from evaluation.text_errors import TEXT_PROTOCOL
 from evaluation.tts import PROTOCOL_LEGACY, PROTOCOL_V2, resolve_protocol
 from llm_ttsbench.chat import model_text
 from prompts import GENERATION, UNDERSTANDING, direction
@@ -93,6 +94,8 @@ def evaluate(rows, base, run, audio=None, *, archive=None):
     models, modes = set(), set()
     for task, cases in grouped.items():
         module = f"evaluation.{direction(task)}.{task}"
+        if task == "asr":
+            module = "evaluation.asr.scoring"
         if task == "tts":
             protocol = resolve_protocol(ctx.audio.config.get("tts_protocol", PROTOCOL_V2))
             if protocol != PROTOCOL_LEGACY:
@@ -166,6 +169,7 @@ def evaluate(rows, base, run, audio=None, *, archive=None):
     return {
         **({"archive_model": archive.model, "renderer": archive.renderer} if archive else {}),
         "protocol": "spectrogram-programs-12-v1",
+        "speech_text_protocol": TEXT_PROTOCOL,
         "model": next(iter(models), archive.model if archive else None),
         "understanding_input": next(iter(modes), None),
         "generation": gen,

@@ -1,41 +1,14 @@
 """Language-specific ASR and text error rates following Seed-TTS-Eval model selection."""
 
-import string
-import unicodedata
 from functools import cached_property
 
 from evaluation.backends import ScorerUnavailable
-from evaluation.metrics import edit_distance, language
+from evaluation.text_errors import text_error_rate, tokens  # Historical import paths.
 from llm_ttsbench.audio import read_at_rate
 
 WHISPER_MODEL = "openai/whisper-large-v3"
 PARAFORMER_MODEL = "paraformer-zh"
 RATE = 16000
-
-
-def tokens(text, lang):
-    text = unicodedata.normalize("NFKC", text).replace("’", "'").lower()
-    if lang == "zh":
-        from zhconv import convert
-
-        text = convert(text, "zh-cn")
-    cleaned = "".join(
-        ch for ch in text
-        if (ch == "'" and lang == "en")
-        or (ch not in string.punctuation and not unicodedata.category(ch).startswith("P"))
-    )
-    words = cleaned.split()
-    return list("".join(words)) if lang == "zh" else words
-
-
-def text_error_rate(reference, hypothesis, lang):
-    lang = language(lang)
-    target, heard = tokens(reference, lang), tokens(hypothesis, lang)
-    if not target:
-        raise ValueError("TTS requires a nonempty target transcript")
-    edits = edit_distance(target, heard)
-    metric = "cer" if lang == "zh" else "wer"
-    return {metric: edits / len(target), "edits": edits, "units": len(target)}
 
 
 class SeedTTSASR:

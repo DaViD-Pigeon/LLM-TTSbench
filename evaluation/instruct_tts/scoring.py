@@ -10,7 +10,7 @@ from evaluation.instruct_tts import deear
 from evaluation.instruct_tts.controls import APSScorer, ATTRIBUTES, TIERS, attribute
 from evaluation.metrics import LANGUAGES, language, macro, mean, scale, unit
 from evaluation.tts import PROTOCOL_V2
-from evaluation.tts.asr import text_error_rate
+from evaluation.text_errors import text_error_rate
 from evaluation.tts.overall_score import MOS_RANGE, accuracy
 from evaluation.tts.scoring import TTSScorer
 
